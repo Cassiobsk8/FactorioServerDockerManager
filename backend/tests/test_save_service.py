@@ -58,12 +58,11 @@ def test_create_save_generates_zip_and_selects_it(tmp_path, monkeypatch):
     factorio_bin.write_text("#!/bin/bash\n")
     factorio_bin.chmod(0o755)
 
-    fake_module_file = tmp_path / "backend" / "services" / "save_service.py"
-    fake_module_file.parent.mkdir(parents=True, exist_ok=True)
-    fake_module_file.write_text("")
-    monkeypatch.setattr(save_service, "__file__", str(fake_module_file))
+    monkeypatch.setattr(save_service, "INSTALL_DIR", factorio_dir)
+    captured = {}
 
     def mock_run(cmd, **kwargs):
+        captured["cmd"] = cmd
         for arg in cmd:
             if arg.startswith("--create="):
                 target = Path(arg.split("=", 1)[1])
@@ -76,3 +75,8 @@ def test_create_save_generates_zip_and_selects_it(tmp_path, monkeypatch):
     assert result["name"] == "new_world.zip"
     assert result["active"] is True
     assert (tmp_path / "saves" / "new_world.zip").exists()
+    # H5: binary comes from INSTALL_DIR, run with isolated write-data (-c config.ini).
+    assert captured["cmd"][0] == str(factorio_bin)
+    assert captured["cmd"][1] == "-c"
+    assert "--map-gen-seed=1234" in captured["cmd"]
+    assert not Path(captured["cmd"][2]).exists(), "temporary write-data dir must be cleaned up"

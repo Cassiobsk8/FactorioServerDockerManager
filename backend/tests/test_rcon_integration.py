@@ -11,28 +11,18 @@ import pytest
 from backend.app import app
 from backend.services.rcon_service import RconConnectionError, RconTimeoutError, reset_rcon_service
 from backend.services.runtime_session import get_runtime_session, reset_runtime_session
+from backend.services import settings_service
 from backend.services.settings_service import save_app_settings
-
-BASE = Path(__file__).resolve().parent.parent.parent
-SETTINGS_PATH = BASE / "data" / "settings.json"
-
 
 pytestmark = pytest.mark.usefixtures("rcon_reset")
 
 
-def _reset_settings():
-    if SETTINGS_PATH.exists():
-        try:
-            SETTINGS_PATH.unlink()
-        except OSError:
-            pass
-
-
 @pytest.fixture(autouse=True)
-def _clean_settings():
-    _reset_settings()
-    yield
-    _reset_settings()
+def settings_path(tmp_path, monkeypatch):
+    """Point the app settings at a temp file so the real data/settings.json is untouched."""
+    path = tmp_path / "settings.json"
+    monkeypatch.setattr(settings_service, "APP_SETTINGS_PATH", path)
+    return path
 
 
 def test_translations_include_rcon_keys():
@@ -84,14 +74,14 @@ def test_rcon_test_button_timeout_returns_connected_false():
     assert payload["connected"] is False
 
 
-def test_rcon_settings_persistence_roundtrip():
+def test_rcon_settings_persistence_roundtrip(settings_path):
     client = app.test_client()
     res = client.post(
         "/api/rcon/settings",
         json={"host": "192.168.1.50", "port": 27015, "password": "topsecret", "timeout": 7},
     )
     assert res.status_code == 200
-    saved = json.loads(SETTINGS_PATH.read_text(encoding="utf-8"))
+    saved = json.loads(settings_path.read_text(encoding="utf-8"))
     assert saved["rcon_host"] == "192.168.1.50"
     assert int(saved["rcon_port"]) == 27015
     assert saved["rcon_password"] == "topsecret"

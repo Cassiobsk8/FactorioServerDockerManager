@@ -1,6 +1,7 @@
 import json
 import subprocess
 import tarfile
+import time
 from pathlib import Path
 
 import pytest
@@ -160,7 +161,12 @@ def test_start_server_writes_factorio_output_to_log(tmp_path, monkeypatch):
     result = service.start_server()
 
     assert result == "started"
+    # The fake binary writes asynchronously; wait for it instead of racing it.
+    deadline = time.monotonic() + 5
     log_content = manager.read_server_log()
+    while "sim" not in log_content and time.monotonic() < deadline:
+        time.sleep(0.05)
+        log_content = manager.read_server_log()
     assert "sim" in log_content
 
 

@@ -136,10 +136,11 @@ def test_world_builder_form_fields_exist():
     assert 'id="wb-create-world"' in html
 
 
-def test_world_builder_create_hint_exists():
+def test_world_builder_outdated_preview_hint_removed():
+    # Removed in 20ce643: the preview now refreshes automatically.
     html = _read_template()
-    assert 'id="wb-create-hint"' in html
-    assert 'world_builder.error.outdated_preview' in html
+    assert 'id="wb-create-hint"' not in html
+    assert 'world_builder.error.outdated_preview' not in html
 
 
 def test_world_builder_status_banner_exists():
@@ -163,15 +164,14 @@ def test_world_builder_css_exists():
     assert ".world-builder-preview-image" in css
     assert ".world-builder-preview-card" in css
     assert ".world-builder-status-banner" in css
-    assert ".world-builder-create-hint" in css
 
 
 def test_world_builder_resources_css_exists():
     css = _read_css()
-    assert ".wb-resource-label" in css
-    assert ".wb-resource-slider" in css
-    assert ".wb-resource-value" in css
-    assert ".wb-resource-input" in css
+    assert ".wb-table-label" in css
+    assert ".wb-table-slider" in css
+    assert ".wb-table-value" in css
+    assert ".wb-table-input" in css
 
 
 def test_world_builder_resources_dom_structure():
@@ -248,7 +248,6 @@ def test_world_builder_i18n_keys_exist():
         "world_builder.error.preview_failed",
         "world_builder.error.create_failed",
         "world_builder.error.create_exception",
-        "world_builder.error.outdated_preview",
         "world_builder.status.unavailable",
         "world_builder.status.unavailable_detail",
     }
@@ -460,7 +459,7 @@ def test_world_builder_config_card_has_internal_scroll():
 
     assert "overflow: hidden" in scroll_area_block, "World builder scroll area must hide outer overflow so only inner resource list scrolls"
 
-    resources_body_start = css.index(".wb-resources-body {")
+    resources_body_start = css.index(".wb-table-body {")
     resources_body_block = css[resources_body_start:]
     resources_body_block = resources_body_block.split("}")[0] + "}"
 

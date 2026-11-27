@@ -25,10 +25,6 @@
     gap: var(--font-sm);
 }
 
-.world-builder-create-hint {
-    margin: 0;
-}
-
 .wb-header {
     display: flex;
     flex-direction: column;

@@ -4,6 +4,14 @@
 
 ### Fixed
 
+- Criar mundo pela aba Saves (`create_save`) usava um caminho fixo do binário e o `write-data` padrão, falhando com o servidor rodando. Agora usa `INSTALL_DIR` e o mesmo `write-data` isolado do World Builder (H5).
+- Testes: suíte 100% verde (asserts desatualizados do World Builder corrigidos, corrida no teste de log do start removida); `test_rcon_integration.py` não apaga mais o `data/settings.json` real.
+
+### Changed
+
+- `backend/requirements.txt` só tem dependências de runtime (removidos `docker`, não usado, e `pytest`). Dependências de desenvolvimento em `backend/requirements-dev.txt`.
+- Removido CSS morto de `.world-builder-create-hint`.
+
 - World Builder: preview e criação de mundo falhavam com `Couldn't acquire exclusive lock` enquanto o servidor estava rodando ou com gerações simultâneas. O binário agora roda com `write-data` isolado (`-c <tmp>/config.ini`) e o `--mod-directory` do servidor, uma geração por vez.
 - World Builder: os valores passam por `world_builder_sanitizer.py` antes de chegar ao binário (autoplace controls desconhecidos, `technology_price_multiplier` fora de 0.001–1000, `frequency = 0`, pares min/max invertidos, seed inválida → 400).
 - World Builder UI: fatores de evolução e cooldown de expansão agora são enviados nas unidades do Factorio; "Escala" é convertida para `frequency = 1/escala`; os sliders de água/árvores/penhascos não sobrescrevem mais `control:aux:frequency`; o input do multiplicador de tecnologia aceita decimais; o seletor "Tipo de Mapa" agora funciona (`elevation_lakes`/`elevation_island`); o ajuste do par min/max vai para o modelo.

@@ -9,7 +9,7 @@ A Flask web UI that installs, runs and monitors a **Factorio headless server run
 ## Commands
 
 ```bash
-uv pip install --python .venv/bin/python -r backend/requirements.txt  # system python has no ensurepip; use uv
+uv pip install --python .venv/bin/python -r backend/requirements-dev.txt  # runtime deps + pytest; system python has no ensurepip, use uv
 .venv/bin/python backend/app.py                    # dev server on http://localhost:5000 (debug=True)
 .venv/bin/python -m pytest                         # full suite (pytest.ini: testpaths=backend/tests, -q)
 .venv/bin/python -m pytest backend/tests/test_rcon.py           # single file
@@ -21,7 +21,7 @@ Run from the repo root (tests import `backend.*`). There is no linter or formatt
 
 Test helpers live next to the tests and are imported as plain modules (`backend/tests/` has no `__init__.py`): `rcon_fakes.py` (`pack`, `FakeSocket`, `auth_ok_socket`, `cmd_response_socket`) and `frontend_assets.py` (`read_css()`, `read_world_builder_js()`, which concatenate the split files in the order `index.html` loads them). `conftest.py` provides the opt-in `rcon_reset` fixture (`pytestmark = pytest.mark.usefixtures("rcon_reset")`).
 
-Known baseline: 5 tests fail (4 stale asserts in `test_frontend_ui.py`, 1 in `test_server_lifecycle_regression.py`). `test_rcon_integration.py` deletes the real `data/settings.json` around each test.
+The suite is expected to be fully green; no test may touch the real `data/` (patch the paths into `tmp_path`).
 
 ## Architecture
 

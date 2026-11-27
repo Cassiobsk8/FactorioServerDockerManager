@@ -161,7 +161,7 @@
 | H2 | **Alta** ✅ RESOLVIDO (2.8.7) | Server Settings | `server-settings.example.json` oficial inexistente no repo (`factorio/data/...`) e fallback silencioso para `{}`. | `SERVER_SETTINGS_EXAMPLE_PATH` agora aponta para `backend/data/server-settings.example.json` (oficial, versionado). `load_server_settings()` copia o exemplo em instalação limpa e levanta `ServerSettingsExampleMissingError` claro quando o exemplo está ausente — nunca mais gera `{}` silenciosamente. Testes de regressão adicionados. |
 | H3 | **Alta** ✅ RESOLVIDO (2.8.7) | Startup Validation | RCON obrigatório como erro bloqueante diverge do Factorio (RCON opcional). | `validate_startup()` separa `errors` de `warnings`; `_validate_rcon_password` removido e substituído por `_warn_rcon_password` (warning, nunca bloqueia). Frontend exibe aviso amigável inline (`#startup-warning`, sem `alert()`). Testes de regressão atualizados/adicionados. |
 | H4 | **Média** ✅ RESOLVIDO (2.8.7) | Versionamento | `version.py` (2.8.0) ≠ CHANGELOG (2.8.1) ≠ Épico (2.8.7). | `backend/version.py` agora em **2.8.7** ("Official Log Routing"), alinhado ao épico. CHANGELOG continua registrando os marcos 2.8.1; a versão do app reflete o release corrente. |
-| H5 | **Média** | Criação de mundos | `create_save` usa caminho fixo relativo do binário, não `INSTALL_DIR`. | Usar `INSTALL_DIR / "bin/x64/factorio"` de `config.py`. |
+| H5 | **Média** ✅ RESOLVIDO (3.0.1) | Criação de mundos | `create_save` usa caminho fixo relativo do binário, não `INSTALL_DIR`. | `create_save` usa `INSTALL_DIR / "bin/x64/factorio"` de `config.py` e roda com `write-data` isolado (`-c <tmp>/config.ini`, mesmo helper do World Builder) sob `_FACTORIO_RUN_LOCK`, sem disputar o `.lock` do servidor rodando. |
 | H6 | **Média** | Factorio Account | Token armazenado mas não usado na CLI (`--start-server`/auth). | Integrar credenciais ao `player-data.json` e usar em autenticação real ou documentar como "armazenamento". |
 | H7 | **Baixa** ✅ RESOLVIDO (2.8.7) | Logs | Redirecionamento stdout/stderr em vez de `--console-log` oficial. | Servidor iniciado com `--console-log=<logs/server.log>`; `LogManager` centraliza todos os logs; `start_server()` não redireciona stdout/stderr. Migração automática de instalações existentes preserva logs antigos. Testes de `LogManager` cobrem criação, leitura, append, rotação e compatibilidade. |
 | H8 | **Baixa** | Access Control / Server Settings | Badge `pending` não informa explicitamente que requer restart. | Tornar o aviso de "requer restart" mais explícito na UI. |
@@ -228,7 +228,7 @@ Validado contra Factorio 2.0.77 headless (com Space Age) usando o binário real.
 | `--use-authserver-bans` | Sim | OK |
 | `--server-id=FILE` | Sim | OK |
 | `--console-log=FILE` | Sim | ✅ usado (H7 resolvido): `--console-log=logs/server.log` é a origem oficial dos logs do servidor |
-| `--create=SAVE` | Sim (criação) | ⚠️ caminho do binário fixo (H5) |
+| `--create=SAVE` | Sim (criação) | ✅ binário via `INSTALL_DIR`, `write-data` isolado (H5 resolvido) |
 | `--map-gen-seed=N` | Sim (criação) | OK |
 | `--generate-map-preview=PATH` | Sim (World Builder) | ✅ usado (WB-V1.5): parâmetro oficial substitui `--map-preview` |
 | `--map-settings=FILE` | Sim (World Builder) | ✅ usado (WB-V1.5): arquivo JSON em diretório temporário |
@@ -258,6 +258,6 @@ Wiki do Factorio, estrutura de diretórios temporários oficial e limpeza obriga
 Toda geração de preview e save é realizada pelo executável oficial; não há algoritmos
 próprios no backend.
 
-Divergências pendentes de baixo/médio risco: H5 (caminho do binário em `create_save`),
+Divergências pendentes de baixo/médio risco:
 H6 (Factorio Account token não usado na CLI) e H8 (badge `pending` menos explícito sobre
-restart). H1, H2, H3, H4, H7 e HF-RUNTIME-01 foram resolvidos.
+restart). H1, H2, H3, H4, H5, H7 e HF-RUNTIME-01 foram resolvidos.

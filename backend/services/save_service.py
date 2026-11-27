@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Optional
 
-from backend.config import ACTIVE_SAVE_PATH, SAVE_DIR
+from backend.config import ACTIVE_SAVE_PATH, INSTALL_DIR, SAVE_DIR
 
 logger = logging.getLogger("fsm.saves")
 
@@ -74,29 +76,37 @@ def create_save(name: str, seed: Optional[str] = None) -> dict:
     if target.exists():
         raise FileExistsError(f"Save already exists: {name}")
 
-    factorio_bin = Path(__file__).resolve().parent.parent.parent / "factorio" / "bin" / "x64" / "factorio"
+    factorio_bin = INSTALL_DIR / "bin" / "x64" / "factorio"
     if not factorio_bin.exists():
         raise RuntimeError("Factorio binary not found. Install the server first.")
 
-    cmd = [str(factorio_bin), f"--create={target}"]
-    if seed:
-        cmd.extend([f"--map-gen-seed={seed}"])
+    # Imported here: world_builder_service imports factorio_service, which imports this module.
+    from backend.services.world_builder_service import _FACTORIO_RUN_LOCK, _base_factorio_cmd
 
+    # Isolated write-data (same as the World Builder) so --create does not fight the
+    # running game server for <install>/.lock.
+    tmpdir = Path(tempfile.mkdtemp(prefix="fsm-create-save-"))
     try:
-        subprocess.run(
-            cmd,
-            cwd=str(factorio_bin.parent.parent.parent),
-            check=True,
-            capture_output=True,
-            text=True,
-            timeout=300,
-        )
+        cmd = _base_factorio_cmd(factorio_bin, tmpdir) + [f"--create={target}"]
+        if seed:
+            cmd.append(f"--map-gen-seed={seed}")
+        with _FACTORIO_RUN_LOCK:
+            subprocess.run(
+                cmd,
+                cwd=str(tmpdir),
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=300,
+            )
     except subprocess.CalledProcessError as exc:
         logger.error("Failed to create save: %s", exc.stderr)
         raise RuntimeError(f"Failed to create save: {exc.stderr}") from exc
     except subprocess.TimeoutExpired as exc:
         logger.error("Save creation timed out")
         raise RuntimeError("Save creation timed out") from exc
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
 
     select_save(name)
     logger.info("Created new save: %s", name)
