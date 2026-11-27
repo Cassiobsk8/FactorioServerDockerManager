@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- World Builder: preview e criação de mundo falhavam com `Couldn't acquire exclusive lock` enquanto o servidor estava rodando ou com gerações simultâneas. O binário agora roda com `write-data` isolado (`-c <tmp>/config.ini`) e o `--mod-directory` do servidor, uma geração por vez.
+- World Builder: os valores passam por `world_builder_sanitizer.py` antes de chegar ao binário (autoplace controls desconhecidos, `technology_price_multiplier` fora de 0.001–1000, `frequency = 0`, pares min/max invertidos, seed inválida → 400).
+- World Builder UI: fatores de evolução e cooldown de expansão agora são enviados nas unidades do Factorio; "Escala" é convertida para `frequency = 1/escala`; os sliders de água/árvores/penhascos não sobrescrevem mais `control:aux:frequency`; o input do multiplicador de tecnologia aceita decimais; o seletor "Tipo de Mapa" agora funciona (`elevation_lakes`/`elevation_island`); o ajuste do par min/max vai para o modelo.
+- World Builder: a falha em `--create` agora mostra a linha de erro do Factorio; o resumo `Erro do Factorio:` aparece no topo das mensagens de falha.
+- Schema: defaults dos penhascos (`size` 1) e de `enemy_expansion` alinhados ao example oficial; limites reais do multiplicador de tecnologia e dos autoplace controls.
+
 ## 3.0.0 - World Builder V1
 
 Status: Epic World Builder V1 Completed

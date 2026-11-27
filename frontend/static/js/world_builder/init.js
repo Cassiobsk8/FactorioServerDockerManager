@@ -10,6 +10,7 @@
             initEnemyTabToggles();
             initEnemyTabControls();
             initAdvancedTabControls();
+            initMapTypeSelect();
 
             const worldNameInput = document.getElementById('wb-world-name');
             const seedInput = document.getElementById('wb-seed');

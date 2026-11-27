@@ -22,17 +22,13 @@
             const min = parseFloat(input.min);
             const max = parseFloat(input.max);
             const step = parseFloat(input.step);
-            let value = parseInt(input.value, 10);
+            let value = parseFloat(input.value);
             if (isNaN(value)) value = min;
+            value = Math.round(value / step) * step;
             value = Math.max(min, Math.min(max, value));
             const slider = input.parentElement.querySelector(`.wb-numeric-slider-input[data-control="${control}"]`);
             if (slider) slider.value = value;
             input.value = value;
-            if (!['evolution_time_factor', 'evolution_destroy_factor', 'evolution_pollution_factor'].includes(control)) {
-                value = Math.round(value / step) * step;
-                if (slider) slider.value = value;
-                input.value = value;
-            }
             syncNumericSliderPair(control, value);
             updateEnemyNumericModel(control, value);
             markPreviewOutdated();
@@ -74,10 +70,7 @@
             if (newPairValue !== pairValue) {
                 pairInput.value = newPairValue;
                 if (pairNumberInput) pairNumberInput.value = newPairValue;
-            }
-            if (newPairValue !== pairValue) {
-                pairInput.value = newPairValue;
-                if (pairNumberInput) pairNumberInput.value = newPairValue;
+                updateEnemyNumericModel(pairControl, newPairValue);
             }
         }
 
@@ -119,21 +112,9 @@
         }
 
         function updateEnemyNumericModel(control, value) {
-            const expansionMap = {
-                'expansion_max_distance': 'enemy_expansion.max_expansion_distance',
-                'expansion_min_group_size': 'enemy_expansion.settler_group_min_size',
-                'expansion_max_group_size': 'enemy_expansion.settler_group_max_size',
-                'expansion_min_cooldown': 'enemy_expansion.min_expansion_cooldown',
-                'expansion_max_cooldown': 'enemy_expansion.max_expansion_cooldown'
-            };
-            const evolutionMap = {
-                'evolution_time_factor': 'enemy_evolution.time_factor',
-                'evolution_destroy_factor': 'enemy_evolution.destroy_factor',
-                'evolution_pollution_factor': 'enemy_evolution.pollution_factor'
-            };
-            const path = expansionMap[control] || evolutionMap[control];
-            if (!path) return;
-            updateMapSetting(path, value);
+            const mapping = ENEMY_NUMERIC_CONTROLS[control];
+            if (!mapping) return;
+            updateMapSetting(mapping.path, mapping.toModel(value));
         }
 
         function initEnemyTabControls() {
@@ -302,6 +283,28 @@
             updateMapGenSetting('starting_area', value);
         }
 
+        const MAP_TYPE_ELEVATION = {
+            'lake': 'elevation_lakes',
+            'island': 'elevation_island',
+        };
+
+        function handleMapTypeChange(e) {
+            const settings = wbState.worldConfig.settings || (wbState.worldConfig.settings = {});
+            const expressions = settings.property_expression_names || (settings.property_expression_names = {});
+            const elevation = MAP_TYPE_ELEVATION[e.target.value];
+            if (elevation) {
+                expressions.elevation = elevation;
+            } else {
+                delete expressions.elevation;
+            }
+            markPreviewOutdated();
+        }
+
+        function initMapTypeSelect() {
+            const select = document.querySelector('.wb-map-type-select');
+            if (select) select.addEventListener('change', handleMapTypeChange);
+        }
+
         function initNumericSliders() {
             document.querySelectorAll('.wb-numeric-slider-input').forEach(input => {
                 input.addEventListener('input', handleNumericSliderInput);
@@ -397,7 +400,7 @@
             const min = parseFloat(input.min);
             const max = parseFloat(input.max);
             const step = parseFloat(input.step);
-            let value = parseInt(input.value, 10);
+            let value = parseFloat(input.value);
             if (isNaN(value)) value = min;
             value = Math.max(min, Math.min(max, value));
             const slider = document.querySelector(`.wb-advanced-slider-input[data-control="${control}"]`);

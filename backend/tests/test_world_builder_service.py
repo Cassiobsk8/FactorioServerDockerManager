@@ -1449,18 +1449,6 @@ def test_write_map_gen_settings_disabling_preserves_frequency_and_richness(tmp_p
     assert data["autoplace_controls"]["coal"]["richness"] == 4
 
 
-def test_write_map_gen_settings_cliff_size_zero_disables_cliffs(tmp_path):
-    config = DummyWorldConfig(
-        world_name="Test",
-        settings={"autoplace_controls": {"nauvis_cliff": {"frequency": 2, "size": 0, "richness": 3}}},
-    )
-    result = _write_map_gen_settings(config, tmp_path)
-    data = json.loads(result.read_text(encoding="utf-8"))
-    assert data["autoplace_controls"]["nauvis_cliff"]["size"] == 0
-    assert data["autoplace_controls"]["nauvis_cliff"]["frequency"] == 2
-    assert data["autoplace_controls"]["nauvis_cliff"]["richness"] == 3
-
-
 def test_write_map_gen_settings_cliff_settings_not_modified_by_cliff_controls(tmp_path):
     config = DummyWorldConfig(
         world_name="Test",
@@ -1628,3 +1616,161 @@ def test_write_map_gen_settings_all_resources_disabled(tmp_path):
     assert data["autoplace_controls"]["stone"]["size"] == 0
     assert data["autoplace_controls"]["uranium-ore"]["size"] == 0
     assert data["autoplace_controls"]["crude-oil"]["size"] == 0
+
+
+def _setup_fake_install(tmp_path, monkeypatch, with_mods=True):
+    install = tmp_path / "factorio"
+    factorio_bin = install / "bin" / "x64" / "factorio"
+    factorio_bin.parent.mkdir(parents=True, exist_ok=True)
+    _write_fake_elf(factorio_bin)
+    if with_mods:
+        (install / "mods").mkdir()
+    previews_dir = tmp_path / "previews"
+    save_dir = tmp_path / "saves"
+    save_dir.mkdir()
+    monkeypatch.setattr(world_builder_service, "INSTALL_DIR", install)
+    monkeypatch.setattr(world_builder_service, "PREVIEWS_DIR", previews_dir)
+    monkeypatch.setattr(world_builder_service, "SAVE_DIR", save_dir)
+    monkeypatch.setattr(world_builder_service, "is_server_installed", lambda: False)
+    return install, factorio_bin, previews_dir, save_dir
+
+
+def test_preview_uses_isolated_write_data_and_server_mods(tmp_path, monkeypatch):
+    install, factorio_bin, _, _ = _setup_fake_install(tmp_path, monkeypatch)
+    captured = {}
+
+    def mock_run(cmd, **kwargs):
+        cwd = Path(kwargs["cwd"])
+        captured["cmd"] = cmd
+        captured["cwd"] = cwd
+        captured["config_ini"] = (cwd / "config.ini").read_text(encoding="utf-8")
+        (cwd / "preview.png").write_text("png")
+
+    monkeypatch.setattr(world_builder_service.subprocess, "run", mock_run)
+    generate_preview(DummyWorldConfig(world_name="W", seed="1", random_seed=False))
+
+    cmd = captured["cmd"]
+    assert cmd[:3] == [str(factorio_bin), "-c", str(captured["cwd"] / "config.ini")]
+    assert f"--mod-directory={install / 'mods'}" in cmd
+    assert f"read-data={install / 'data'}" in captured["config_ini"]
+    assert f"write-data={captured['cwd']}" in captured["config_ini"]
+
+
+def test_preview_without_mods_dir_omits_mod_directory(tmp_path, monkeypatch):
+    _setup_fake_install(tmp_path, monkeypatch, with_mods=False)
+    captured = []
+
+    def mock_run(cmd, **kwargs):
+        captured.extend(cmd)
+        (Path(kwargs["cwd"]) / "preview.png").write_text("png")
+
+    monkeypatch.setattr(world_builder_service.subprocess, "run", mock_run)
+    generate_preview(DummyWorldConfig(world_name="W"))
+    assert "-c" in captured
+    assert not any(arg.startswith("--mod-directory") for arg in captured)
+
+
+def test_preview_size_constant_is_used(tmp_path, monkeypatch):
+    _setup_fake_install(tmp_path, monkeypatch)
+    monkeypatch.setattr(world_builder_service, "PREVIEW_SIZE", 64)
+    captured = []
+
+    def mock_run(cmd, **kwargs):
+        captured.extend(cmd)
+        (Path(kwargs["cwd"]) / "preview.png").write_text("png")
+
+    monkeypatch.setattr(world_builder_service.subprocess, "run", mock_run)
+    generate_preview(DummyWorldConfig(world_name="W"))
+    index = captured.index("--map-preview-size")
+    assert captured[index + 1] == "64"
+
+
+def test_create_world_uses_isolated_write_data(tmp_path, monkeypatch):
+    install, factorio_bin, _, save_dir = _setup_fake_install(tmp_path, monkeypatch)
+    captured = {}
+
+    def mock_run(cmd, **kwargs):
+        captured["cmd"] = cmd
+        create_arg = next(a for a in cmd if a.startswith("--create="))
+        Path(create_arg.split("=", 1)[1]).write_text("zip")
+
+    monkeypatch.setattr(world_builder_service.subprocess, "run", mock_run)
+    config = DummyWorldConfig(world_name="W")
+    create_world(config, world_builder_service._compute_config_hash(config))
+
+    assert captured["cmd"][1] == "-c"
+    assert f"--mod-directory={install / 'mods'}" in captured["cmd"]
+    assert (save_dir / "W.zip").exists()
+
+
+def test_create_world_reports_factorio_error_on_nonzero_exit(tmp_path, monkeypatch):
+    _setup_fake_install(tmp_path, monkeypatch)
+
+    def mock_run(cmd, **kwargs):
+        return subprocess.CompletedProcess(
+            cmd, 1, stdout="   0.000 Error Util.cpp:81: Technology price multiplier must be >= 0.001.\n", stderr=""
+        )
+
+    monkeypatch.setattr(world_builder_service.subprocess, "run", mock_run)
+    config = DummyWorldConfig(world_name="W")
+    with pytest.raises(RuntimeError) as exc_info:
+        create_world(config, world_builder_service._compute_config_hash(config))
+    message = str(exc_info.value)
+    assert "Factorio did not create the save file" in message
+    assert "Erro do Factorio: 0.000 Error Util.cpp:81: Technology price multiplier must be >= 0.001." in message
+    assert "return code: 1" in message
+
+
+def test_preview_failure_summarizes_factorio_error_line(tmp_path, monkeypatch):
+    _setup_fake_install(tmp_path, monkeypatch)
+
+    def mock_run(cmd, **kwargs):
+        return subprocess.CompletedProcess(
+            cmd, 1, stdout="0.010 Info x\n   0.000 Error Util.cpp:81: \"bogus\" is not a valid autoplace control name.\n", stderr=""
+        )
+
+    monkeypatch.setattr(world_builder_service.subprocess, "run", mock_run)
+    with pytest.raises(RuntimeError) as exc_info:
+        generate_preview(DummyWorldConfig(world_name="W"))
+    assert 'Erro do Factorio: 0.000 Error Util.cpp:81: "bogus" is not a valid autoplace control name.' in str(exc_info.value)
+
+
+def test_run_factorio_serializes_concurrent_runs(tmp_path, monkeypatch):
+    import threading
+    import time as time_module
+
+    active = {"now": 0, "max": 0}
+    guard = threading.Lock()
+
+    def mock_run(cmd, **kwargs):
+        with guard:
+            active["now"] += 1
+            active["max"] = max(active["max"], active["now"])
+        time_module.sleep(0.05)
+        with guard:
+            active["now"] -= 1
+
+    monkeypatch.setattr(world_builder_service.subprocess, "run", mock_run)
+    threads = [threading.Thread(target=_run_factorio, args=(["x"], tmp_path)) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert active["max"] == 1
+
+
+def test_preview_reuses_cache_filled_while_waiting(tmp_path, monkeypatch):
+    _, _, previews_dir, _ = _setup_fake_install(tmp_path, monkeypatch)
+    config = DummyWorldConfig(world_name="W")
+    config_hash = world_builder_service._compute_config_hash(config)
+
+    def mock_run(cmd, **kwargs):
+        # Another request finished the same preview first; this run produced nothing.
+        previews_dir.mkdir(parents=True, exist_ok=True)
+        (previews_dir / f"{config_hash}.png").write_text("png")
+        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="")
+
+    monkeypatch.setattr(world_builder_service.subprocess, "run", mock_run)
+    result = generate_preview(config)
+    assert result["preview_hash"] == config_hash
+

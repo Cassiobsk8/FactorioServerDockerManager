@@ -423,3 +423,67 @@ def test_config_hash_consistent_with_preview_hash(client):
 
 
 
+
+
+def _capture_generate_preview(monkeypatch):
+    captured = {}
+
+    def fake_generate_preview(config):
+        captured["config"] = config
+        return {"preview_url": "/x.png", "preview_hash": "h", "status": "ready", "generated_at": "now"}
+
+    monkeypatch.setattr(world_builder_routes, "generate_preview", fake_generate_preview)
+    return captured
+
+
+def test_preview_route_sends_sanitized_config(client, monkeypatch):
+    captured = _capture_generate_preview(monkeypatch)
+    response = client.post("/api/world-builder/preview", json={
+        "world_name": "W",
+        "seed": "12",
+        "random_seed": False,
+        "settings": {"autoplace_controls": {"bogus": {"size": 1}, "coal": {"size": 99}}},
+        "map_settings": {"difficulty_settings": {"technology_price_multiplier": 0}},
+    })
+    assert response.status_code == 200
+    config = captured["config"]
+    assert config.settings["autoplace_controls"] == {"coal": {"size": 6.0}}
+    assert config.map_settings["difficulty_settings"]["technology_price_multiplier"] == 0.001
+    assert config.seed == "12"
+
+
+def test_preview_route_rejects_invalid_seed(client, monkeypatch):
+    captured = _capture_generate_preview(monkeypatch)
+    response = client.post("/api/world-builder/preview", json={"world_name": "W", "seed": "abc", "random_seed": False})
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "validation_failed"
+    assert "config" not in captured
+
+
+def test_create_route_rejects_invalid_seed(client):
+    response = client.post("/api/world-builder/create", json={
+        "world_name": "W", "seed": "-5", "random_seed": False, "preview_hash": "x",
+    })
+    assert response.status_code == 400
+
+
+def test_config_hash_matches_sanitized_config(client):
+    payload = {
+        "world_name": "W",
+        "settings": {"autoplace_controls": {"coal": {"size": 99}}},
+    }
+    sanitized = {
+        "world_name": "W",
+        "settings": {"autoplace_controls": {"coal": {"size": 6.0}}},
+    }
+    first = client.post("/api/world-builder/config-hash", json=payload).get_json()["config_hash"]
+    second = client.post("/api/world-builder/config-hash", json=sanitized).get_json()["config_hash"]
+    assert first == second
+
+
+def test_routes_tolerate_non_dict_settings(client, monkeypatch):
+    captured = _capture_generate_preview(monkeypatch)
+    response = client.post("/api/world-builder/preview", json={"world_name": "W", "settings": "x", "map_settings": [1]})
+    assert response.status_code == 200
+    assert captured["config"].settings == {}
+    assert captured["config"].map_settings == {}

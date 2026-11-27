@@ -49,9 +49,10 @@
                     slider.disabled = false;
                     const control = slider.dataset.control;
                     const val = prev[control] != null ? prev[control] : defaultValues[control];
-                    slider.value = factorioValueToIndex(val);
+                    const index = controlValueToIndex(resourceId, control, val);
+                    slider.value = index;
                     const span = slider.parentElement.querySelector(`.wb-table-value[data-control="${control}"]`);
-                    if (span) span.textContent = factorioIndexToLabel(factorioValueToIndex(val));
+                    if (span) span.textContent = factorioIndexToLabel(index);
                 });
             } else {
                 const current = wbState.worldConfig.settings.autoplace_controls[resourceId] || defaultValues;
@@ -66,9 +67,10 @@
                     slider.disabled = true;
                     const control = slider.dataset.control;
                     const val = current[control] != null ? current[control] : defaultValues[control];
-                    slider.value = factorioValueToIndex(val);
+                    const index = controlValueToIndex(resourceId, control, val);
+                    slider.value = index;
                     const span = slider.parentElement.querySelector(`.wb-table-value[data-control="${control}"]`);
-                    if (span) span.textContent = factorioIndexToLabel(factorioValueToIndex(val));
+                    if (span) span.textContent = factorioIndexToLabel(index);
                 });
             }
 

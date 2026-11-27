@@ -52,6 +52,49 @@
             return FACTORIO_SLIDER_LABELS[i];
         }
 
+        // Factorio's "Scale" slider (terrain category, moisture, terrain type) is the
+        // inverse of the frequency written to map-gen-settings.json.
+        const TERRAIN_SCALE_CONTROLS = new Set([
+            'water', 'trees', 'rocks', 'starting_area_moisture',
+            'vulcanus_volcanism', 'gleba_water', 'gleba_plants', 'fulgora_islands',
+        ]);
+
+        function scaleToFrequency(scale) {
+            return scale > 0 ? Number((1 / scale).toPrecision(6)) : 1;
+        }
+
+        function frequencyToScale(frequency) {
+            return frequency > 0 ? 1 / frequency : 1;
+        }
+
+        function isScaleControl(resourceId, control) {
+            return control === 'frequency' && TERRAIN_SCALE_CONTROLS.has(resourceId);
+        }
+
+        // Slider index <-> value stored in autoplace_controls (handles Scale inversion).
+        function controlValueToIndex(resourceId, control, value) {
+            const display = isScaleControl(resourceId, control) ? frequencyToScale(value) : value;
+            return factorioValueToIndex(display);
+        }
+
+        function indexToControlValue(resourceId, control, index) {
+            const display = factorioIndexToValue(index);
+            return isScaleControl(resourceId, control) ? scaleToFrequency(display) : display;
+        }
+
+        // UI unit -> map-settings.json value (same units as the official map generator GUI).
+        const TICKS_PER_MINUTE = 3600;
+        const ENEMY_NUMERIC_CONTROLS = {
+            'expansion_max_distance': { path: 'enemy_expansion.max_expansion_distance', toModel: (v) => v },
+            'expansion_min_group_size': { path: 'enemy_expansion.settler_group_min_size', toModel: (v) => v },
+            'expansion_max_group_size': { path: 'enemy_expansion.settler_group_max_size', toModel: (v) => v },
+            'expansion_min_cooldown': { path: 'enemy_expansion.min_expansion_cooldown', toModel: (v) => Math.round(v * TICKS_PER_MINUTE) },
+            'expansion_max_cooldown': { path: 'enemy_expansion.max_expansion_cooldown', toModel: (v) => Math.round(v * TICKS_PER_MINUTE) },
+            'evolution_time_factor': { path: 'enemy_evolution.time_factor', toModel: (v) => Number((v * 1e-7).toPrecision(9)) },
+            'evolution_destroy_factor': { path: 'enemy_evolution.destroy_factor', toModel: (v) => Number((v * 1e-5).toPrecision(9)) },
+            'evolution_pollution_factor': { path: 'enemy_evolution.pollution_factor', toModel: (v) => Number((v * 1e-7).toPrecision(9)) },
+        };
+
         const PLANET_ICONS = {
             'nauvis': '🌎',
             'vulcanus': '🌋',

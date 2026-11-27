@@ -7,8 +7,8 @@ import os
 import shutil
 import subprocess
 import tempfile
+import threading
 import time
-import uuid
 from copy import deepcopy
 from datetime import datetime, timezone
 from pathlib import Path
@@ -17,7 +17,7 @@ from typing import Any, Optional
 from backend.config import BASE_DIR, INSTALL_DIR, SAVE_DIR
 from backend.services.factorio_service import is_server_installed
 from backend.services.world_config import WorldConfig
-from backend.services.world_builder_schema import get_field_by_id
+from backend.services.world_builder_schema import PLANET_AUTOPLACE_CONTROLS
 
 logger = logging.getLogger("fsm.world_builder")
 
@@ -25,6 +25,13 @@ WORLD_BUILDER_DIR = BASE_DIR / "data" / "world-builder"
 PREVIEWS_DIR = WORLD_BUILDER_DIR / "previews"
 
 DEFAULT_PLANETS = ["nauvis", "vulcanus", "fulgora", "gleba", "aquilo"]
+
+PREVIEW_SIZE = 2048
+FACTORIO_TIMEOUT_SECONDS = 300
+
+# One map-generation process at a time: each one loads the whole game (CPU/RAM),
+# and serializing lets a second identical request reuse the cached preview.
+_FACTORIO_RUN_LOCK = threading.Lock()
 
 _MAP_GEN_SETTINGS_DEFAULTS_PATH = INSTALL_DIR / "data" / "map-gen-settings.example.json"
 _MAP_SETTINGS_DEFAULTS_PATH = INSTALL_DIR / "data" / "map-settings.example.json"
@@ -201,48 +208,6 @@ _MAP_SETTINGS_FALLBACK: dict[str, Any] = {
     "max_failed_behavior_count": 3,
 }
 
-PLANET_AUTOPLACE_CONTROLS: dict[str, list[str]] = {
-    "nauvis": [
-        "coal",
-        "stone",
-        "iron-ore",
-        "copper-ore",
-        "uranium-ore",
-        "crude-oil",
-        "water",
-        "trees",
-        "rocks",
-        "enemy-base",
-        "starting_area_moisture",
-        "nauvis_cliff",
-    ],
-    "vulcanus": [
-        "vulcanus_coal",
-        "calcite",
-        "sulfuric_acid_geyser",
-        "tungsten_ore",
-        "vulcanus_volcanism",
-    ],
-    "gleba": [
-        "gleba_water",
-        "gleba_plants",
-        "gleba_stone",
-        "gleba_enemy_base",
-        "gleba_cliff",
-    ],
-    "fulgora": [
-        "scrap",
-        "fulgora_islands",
-        "fulgora_cliff",
-    ],
-    "aquilo": [
-        "aquilo_crude_oil",
-    "fluorine_vent",
-    "lithium_brine",
-    ],
-}
-
-
 def _prepare_preview_config(config: WorldConfig) -> WorldConfig:
     allowed_controls = set(PLANET_AUTOPLACE_CONTROLS.get(config.planet or "nauvis", []))
     if not allowed_controls or not isinstance(config.settings, dict):
@@ -258,6 +223,32 @@ def _prepare_preview_config(config: WorldConfig) -> WorldConfig:
 
     from dataclasses import replace
     return replace(config, settings=filtered_settings)
+
+
+def _write_runtime_config(tmpdir: Path) -> Path:
+    """Point Factorio's write-data at ``tmpdir``.
+
+    With the default config every invocation locks ``<install>/.lock`` - the same
+    lock the running game server holds - so previews failed with "Couldn't acquire
+    exclusive lock" whenever the server was up or two generations overlapped.
+    """
+    config_path = tmpdir / "config.ini"
+    config_path.write_text(
+        "[path]\n"
+        f"read-data={INSTALL_DIR / 'data'}\n"
+        f"write-data={tmpdir}\n",
+        encoding="utf-8",
+    )
+    return config_path
+
+
+def _base_factorio_cmd(factorio_bin: Path, tmpdir: Path) -> list[str]:
+    cmd = [str(factorio_bin), "-c", str(_write_runtime_config(tmpdir))]
+    mods_dir = INSTALL_DIR / "mods"
+    if mods_dir.is_dir():
+        # Same mod set as the game server (e.g. Space Age enabled or not).
+        cmd.append(f"--mod-directory={mods_dir}")
+    return cmd
 
 
 def _get_factorio_bin() -> Optional[Path]:
@@ -392,41 +383,57 @@ def list_planets() -> list[str]:
 
 
 def _run_factorio(cmd: list[str], tmpdir: Path) -> dict[str, Any]:
-    start = time.time()
-    cliff_continuity = None
-    map_settings_path = tmpdir / "map-settings.json"
-    if map_settings_path.exists():
-        try:
-            with map_settings_path.open(encoding="utf-8") as handle:
-                map_settings_data = json.load(handle)
-            cliff_value = (((map_settings_data.get("cliff_settings") or {}).get("richness")))
-            if cliff_value is not None:
-                cliff_continuity = str(cliff_value)
-        except (OSError, json.JSONDecodeError):
-            pass
-
-    result = subprocess.run(
-        cmd,
-        cwd=str(tmpdir),
-        capture_output=True,
-        text=True,
-        timeout=300,
-    )
-    elapsed = time.time() - start
-    stdout = getattr(result, "stdout", "") or ""
-    stderr = getattr(result, "stderr", "") or ""
-    return_code = getattr(result, "returncode", 0)
-
-    if cliff_continuity is not None:
-        print(f"CLIFF_CONTINUITY={cliff_continuity}", flush=True)
-
+    with _FACTORIO_RUN_LOCK:
+        start = time.time()
+        result = subprocess.run(
+            cmd,
+            cwd=str(tmpdir),
+            capture_output=True,
+            text=True,
+            timeout=FACTORIO_TIMEOUT_SECONDS,
+        )
+        elapsed = time.time() - start
     return {
         "command": cmd,
-        "stdout": stdout,
-        "stderr": stderr,
-        "return_code": return_code,
+        "stdout": getattr(result, "stdout", "") or "",
+        "stderr": getattr(result, "stderr", "") or "",
+        "return_code": getattr(result, "returncode", 0),
         "elapsed_seconds": round(elapsed, 3),
     }
+
+
+def _list_directory(path: Path) -> list[str]:
+    if not path.exists():
+        return ["<diretório não existe>"]
+    return sorted(p.name for p in path.iterdir())
+
+
+def _png_files(path: Path) -> list[str]:
+    return sorted(p.name for p in path.glob("*.png")) if path.exists() else []
+
+
+def _factorio_error_lines(exec_info: dict[str, Any]) -> list[str]:
+    text = f"{exec_info.get('stdout', '')}\n{exec_info.get('stderr', '')}"
+    return [line.strip() for line in text.splitlines() if " Error " in line or line.lstrip().startswith("Error")]
+
+
+def _format_failure(exec_info: dict[str, Any], tmpdir: Path, expected: Path) -> str:
+    pngs = _png_files(tmpdir)
+    error_lines = _factorio_error_lines(exec_info)
+    summary = ("Erro do Factorio: " + " | ".join(error_lines) + "\n") if error_lines else ""
+    return (
+        summary
+        + f"Comando: {' '.join(exec_info['command'])}\n"
+        f"cwd: {tmpdir}\n"
+        f"stdout: {exec_info['stdout']}\n"
+        f"stderr: {exec_info['stderr']}\n"
+        f"return code: {exec_info['return_code']}\n"
+        f"tempo: {exec_info['elapsed_seconds']}s\n"
+        f"{expected.name} existe: {expected.exists()}\n"
+        f"PNGs encontrados: {pngs if pngs else 'nenhum'}\n"
+        f"arquivos no diretório temporário:\n"
+        + "\n".join(f"  {f}" for f in _list_directory(tmpdir))
+    )
 
 
 def _cleanup_tempdir(tmpdir: Path) -> None:
@@ -505,6 +512,47 @@ def _move_generated_file(source: Path, destination: Path) -> None:
         raise RuntimeError(f"File move failed: {source} -> {destination}")
 
 
+def _preview_result(config_hash: str) -> dict[str, Any]:
+    return {
+        "preview_url": f"/api/world-builder/preview-image/{config_hash}.png",
+        "preview_hash": config_hash,
+        "status": "ready",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def _seed_args(config: WorldConfig) -> list[str]:
+    if config.seed and not config.random_seed:
+        return [f"--map-gen-seed={config.seed}"]
+    return []
+
+
+def _log_exec(label: str, exec_info: dict[str, Any]) -> None:
+    logger.info(
+        "%s completed. Command: %s | Return code: %s | Time: %ss",
+        label,
+        " ".join(exec_info["command"]),
+        exec_info["return_code"],
+        exec_info["elapsed_seconds"],
+    )
+    if exec_info["stdout"]:
+        logger.debug("%s stdout: %s", label, exec_info["stdout"])
+    if exec_info["stderr"]:
+        logger.debug("%s stderr: %s", label, exec_info["stderr"])
+
+
+def _process_error_details(exc: subprocess.CalledProcessError, tmpdir: Path) -> str:
+    return (
+        f"Comando: {' '.join(exc.cmd) if exc.cmd else 'unknown'}\n"
+        f"cwd: {tmpdir}\n"
+        f"stdout: {getattr(exc, 'stdout', '')}\n"
+        f"stderr: {exc.stderr}\n"
+        f"return code: {exc.returncode}\n"
+        f"arquivos no diretório temporário:\n"
+        + "\n".join(f"  {f}" for f in _list_directory(tmpdir))
+    )
+
+
 def generate_preview(config: WorldConfig) -> dict[str, Any]:
     _ensure_dirs()
 
@@ -517,89 +565,43 @@ def generate_preview(config: WorldConfig) -> dict[str, Any]:
     preview_path = PREVIEWS_DIR / f"{config_hash}.png"
 
     if preview_path.exists():
-        return {
-            "preview_url": f"/api/world-builder/preview-image/{config_hash}.png",
-            "preview_hash": config_hash,
-            "status": "ready",
-            "generated_at": datetime.now(timezone.utc).isoformat(),
-        }
+        return _preview_result(config_hash)
 
     tmpdir = Path(tempfile.mkdtemp(prefix="world-builder-"))
-    map_gen_settings_path = None
-    map_settings_path = None
-
-    def _list_directory(path: Path) -> list[str]:
-        if not path.exists():
-            return ["<diretório não existe>"]
-        return sorted(p.name for p in path.iterdir())
-
-    def _png_files(path: Path) -> list[str]:
-        return sorted(p.name for p in path.glob("*.png")) if path.exists() else []
+    generated = tmpdir / "preview.png"
 
     try:
         preview_config = _prepare_preview_config(config)
         map_gen_settings_path = _write_map_gen_settings(preview_config, tmpdir)
         map_settings_path = _write_map_settings(config, tmpdir)
 
-        cmd = [str(factorio_bin), "--generate-map-preview", "preview.png"]
+        cmd = _base_factorio_cmd(factorio_bin, tmpdir)
+        cmd.extend(["--generate-map-preview", generated.name])
         if map_gen_settings_path:
             cmd.append(f"--map-gen-settings={map_gen_settings_path.name}")
         if map_settings_path:
             cmd.append(f"--map-settings={map_settings_path.name}")
-        if config.seed and not config.random_seed:
-            cmd.append(f"--map-gen-seed={config.seed}")
-        cmd.extend(["--map-preview-size", "2048"])
+        cmd.extend(_seed_args(config))
+        cmd.extend(["--map-preview-size", str(PREVIEW_SIZE)])
         if config.planet:
             cmd.append(f"--map-preview-planet={config.planet}")
 
         exec_info = _run_factorio(cmd, tmpdir)
-        logger.info(
-            "Preview generation completed. Command: %s | Return code: %s | Time: %ss",
-            " ".join(exec_info["command"]),
-            exec_info["return_code"],
-            exec_info["elapsed_seconds"],
-        )
-        if exec_info["stdout"]:
-            logger.debug("Preview stdout: %s", exec_info["stdout"])
-        if exec_info["stderr"]:
-            logger.debug("Preview stderr: %s", exec_info["stderr"])
+        _log_exec("Preview generation", exec_info)
 
-        generated = tmpdir / "preview.png"
+        if preview_path.exists():
+            # An identical request finished while this one waited for the run lock.
+            return _preview_result(config_hash)
+
         if exec_info["return_code"] != 0:
-            files = _list_directory(tmpdir)
-            pngs = _png_files(tmpdir)
-            details = (
-                f"Comando: {' '.join(exec_info['command'])}\n"
-                f"cwd: {tmpdir}\n"
-                f"stdout: {exec_info['stdout']}\n"
-                f"stderr: {exec_info['stderr']}\n"
-                f"return code: {exec_info['return_code']}\n"
-                f"tempo: {exec_info['elapsed_seconds']}s\n"
-                f"preview.png existe: {generated.exists()}\n"
-                f"PNGs encontrados: {pngs if pngs else 'nenhum'}\n"
-                f"arquivos no diretório temporário:\n"
-                + "\n".join(f"  {f}" for f in files)
-            )
+            details = _format_failure(exec_info, tmpdir, generated)
             logger.error("Factorio failed to generate preview. Details:\n%s", details)
             raise RuntimeError(
                 "Factorio falhou ao gerar preview.\n" + details + _read_input_files(tmpdir, exec_info["command"])
             )
 
         if not generated.exists():
-            files = _list_directory(tmpdir)
-            pngs = _png_files(tmpdir)
-            details = (
-                f"Comando: {' '.join(exec_info['command'])}\n"
-                f"cwd: {tmpdir}\n"
-                f"stdout: {exec_info['stdout']}\n"
-                f"stderr: {exec_info['stderr']}\n"
-                f"return code: {exec_info['return_code']}\n"
-                f"tempo: {exec_info['elapsed_seconds']}s\n"
-                f"preview.png existe: False\n"
-                f"PNGs encontrados: {pngs if pngs else 'nenhum'}\n"
-                f"arquivos no diretório temporário:\n"
-                + "\n".join(f"  {f}" for f in files)
-            )
+            details = _format_failure(exec_info, tmpdir, generated)
             logger.error("Preview generation failed. Details:\n%s", details)
             raise RuntimeError(
                 "Factorio executou com sucesso mas não gerou preview.png.\n"
@@ -608,7 +610,6 @@ def generate_preview(config: WorldConfig) -> dict[str, Any]:
             )
 
         _move_generated_file(generated, preview_path)
-
         logger.info(
             "DIAGNOSTIC preview generated: path=%s exists=%s size=%s hash=%s",
             preview_path,
@@ -617,35 +618,14 @@ def generate_preview(config: WorldConfig) -> dict[str, Any]:
             config_hash,
         )
     except subprocess.CalledProcessError as exc:
-        files = _list_directory(tmpdir)
-        pngs = _png_files(tmpdir)
-        logger.error(
-            "Failed to generate preview. Command: %s | Return code: %s | Stderr: %s | Files: %s | PNGs: %s",
-            " ".join(exc.cmd) if exc.cmd else "unknown",
-            exc.returncode,
-            exc.stderr,
-            files,
-            pngs,
-        )
+        details = _process_error_details(exc, tmpdir)
+        logger.error("Failed to generate preview. Details:\n%s", details)
         raise RuntimeError(
-            "Failed to generate preview.\n"
-            f"Comando: {' '.join(exc.cmd) if exc.cmd else 'unknown'}\n"
-            f"cwd: {tmpdir}\n"
-            f"stdout: {getattr(exc, 'stdout', '')}\n"
-            f"stderr: {exc.stderr}\n"
-            f"return code: {exc.returncode}\n"
-            f"arquivos no diretório temporário:\n"
-            + "\n".join(f"  {f}" for f in files)
-            + _read_input_files(tmpdir, exc.cmd if exc.cmd else [])
+            "Failed to generate preview.\n" + details + _read_input_files(tmpdir, exc.cmd if exc.cmd else [])
         ) from exc
     except subprocess.TimeoutExpired as exc:
         files = _list_directory(tmpdir)
-        pngs = _png_files(tmpdir)
-        logger.error(
-            "Preview generation timed out after 300s. Files: %s | PNGs: %s",
-            files,
-            pngs,
-        )
+        logger.error("Preview generation timed out after %ss. Files: %s", FACTORIO_TIMEOUT_SECONDS, files)
         raise RuntimeError(
             "Preview generation timed out.\n"
             f"cwd: {tmpdir}\n"
@@ -659,12 +639,7 @@ def generate_preview(config: WorldConfig) -> dict[str, Any]:
     finally:
         _cleanup_tempdir(tmpdir)
 
-    return {
-        "preview_url": f"/api/world-builder/preview-image/{config_hash}.png",
-        "preview_hash": config_hash,
-        "status": "ready",
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-    }
+    return _preview_result(config_hash)
 
 
 def create_world(config: WorldConfig, preview_hash: str) -> dict[str, Any]:
@@ -678,55 +653,40 @@ def create_world(config: WorldConfig, preview_hash: str) -> dict[str, Any]:
     if preview_hash != config_hash:
         raise ValueError("Preview hash does not match current configuration. Update preview first.")
 
-    if not config.world_name.endswith(".zip"):
-        save_name = f"{config.world_name}.zip"
-    else:
-        save_name = config.world_name
+    save_name = config.world_name if config.world_name.endswith(".zip") else f"{config.world_name}.zip"
 
     target = SAVE_DIR / save_name
     if target.exists():
         raise FileExistsError(f"Save already exists: {save_name}")
 
     tmpdir = Path(tempfile.mkdtemp(prefix="world-builder-"))
-    map_gen_settings_path = None
-    map_settings_path = None
     temp_save = tmpdir / save_name
 
     try:
         map_gen_settings_path = _write_map_gen_settings(config, tmpdir)
         map_settings_path = _write_map_settings(config, tmpdir)
 
-        cmd = [str(factorio_bin), f"--create={temp_save}"]
+        cmd = _base_factorio_cmd(factorio_bin, tmpdir)
+        cmd.append(f"--create={temp_save}")
         if map_gen_settings_path:
             cmd.append(f"--map-gen-settings={map_gen_settings_path.name}")
         if map_settings_path:
             cmd.append(f"--map-settings={map_settings_path.name}")
-        if config.seed and not config.random_seed:
-            cmd.append(f"--map-gen-seed={config.seed}")
+        cmd.extend(_seed_args(config))
 
         exec_info = _run_factorio(cmd, tmpdir)
-        logger.info(
-            "World creation completed. Command: %s | Return code: %s | Time: %ss",
-            " ".join(exec_info["command"]),
-            exec_info["return_code"],
-            exec_info["elapsed_seconds"],
-        )
-        if exec_info["stdout"]:
-            logger.debug("World creation stdout: %s", exec_info["stdout"])
-        if exec_info["stderr"]:
-            logger.debug("World creation stderr: %s", exec_info["stderr"])
+        _log_exec("World creation", exec_info)
 
-        if not temp_save.exists():
-            raise RuntimeError("Factorio did not create the save file")
+        if exec_info["return_code"] != 0 or not temp_save.exists():
+            details = _format_failure(exec_info, tmpdir, temp_save)
+            logger.error("Factorio failed to create world. Details:\n%s", details)
+            raise RuntimeError(
+                "Factorio did not create the save file.\n" + details + _read_input_files(tmpdir, exec_info["command"])
+            )
 
         _move_generated_file(temp_save, target)
     except subprocess.CalledProcessError as exc:
-        logger.error(
-            "Failed to create world. Command: %s | Return code: %s | Stderr: %s",
-            " ".join(exc.cmd) if exc.cmd else "unknown",
-            exc.returncode,
-            exc.stderr,
-        )
+        logger.error("Failed to create world. Details:\n%s", _process_error_details(exc, tmpdir))
         if target.exists():
             try:
                 target.unlink()
@@ -734,7 +694,7 @@ def create_world(config: WorldConfig, preview_hash: str) -> dict[str, Any]:
                 pass
         raise RuntimeError("Failed to create world. Check server logs for details.") from exc
     except subprocess.TimeoutExpired:
-        logger.error("World creation timed out after 300s")
+        logger.error("World creation timed out after %ss", FACTORIO_TIMEOUT_SECONDS)
         if target.exists():
             try:
                 target.unlink()
@@ -754,6 +714,3 @@ def create_world(config: WorldConfig, preview_hash: str) -> dict[str, Any]:
         "status": "created",
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
-
-
-

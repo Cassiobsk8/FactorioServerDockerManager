@@ -18,6 +18,31 @@ CATEGORY_PLANET = "Planet"
 
 WORLD_BUILDER_SCHEMA_VERSION = "1.0.0"
 
+# Limits of the official map generator GUI (Factorio 2.0): 17%..600%.
+AUTOPLACE_MIN = 0.0
+AUTOPLACE_MAX = 6.0
+STARTING_AREA_MIN = 0.166666667
+STARTING_AREA_MAX = 6.0
+
+# Autoplace controls each planet's map generator knows about (Factorio 2.0 + Space Age).
+PLANET_AUTOPLACE_CONTROLS: dict[str, list[str]] = {
+    "nauvis": [
+        "coal", "stone", "iron-ore", "copper-ore", "uranium-ore", "crude-oil",
+        "water", "trees", "rocks", "enemy-base", "starting_area_moisture", "nauvis_cliff",
+    ],
+    "vulcanus": ["vulcanus_coal", "calcite", "sulfuric_acid_geyser", "tungsten_ore", "vulcanus_volcanism"],
+    "gleba": ["gleba_water", "gleba_plants", "gleba_stone", "gleba_enemy_base", "gleba_cliff"],
+    "fulgora": ["scrap", "fulgora_islands", "fulgora_cliff"],
+    "aquilo": ["aquilo_crude_oil", "fluorine_vent", "lithium_brine"],
+}
+
+KNOWN_AUTOPLACE_CONTROLS: frozenset[str] = frozenset(
+    control for controls in PLANET_AUTOPLACE_CONTROLS.values() for control in controls
+)
+
+# Official named noise expressions for the "map type" (elevation) selector.
+ELEVATION_PRESETS: frozenset[str] = frozenset({"elevation_lakes", "elevation_island"})
+
 
 @dataclass
 class FieldMetadata:
@@ -44,7 +69,7 @@ def _autoplace(
     description: str,
     default: float = 1.0,
     min_val: float = 0.0,
-    max_val: float = 10.0,
+    max_val: float = AUTOPLACE_MAX,
     planet_exclusive: list[str] | None = None,
     richness: bool = True,
     order_: str | None = None,
@@ -122,7 +147,7 @@ def _field(
 MAP_GEN_SETTINGS_SCHEMA = [
     _field("width", "Width", "Width of the map in tiles. If 0, the map has 'infinite' width.", CATEGORY_ADVANCED, "uint32", default=0, min_=0, max_=1_000_000, unit="tiles", source_file="map-gen-settings.json"),
     _field("height", "Height", "Height of the map in tiles. If 0, the map has 'infinite' height.", CATEGORY_ADVANCED, "uint32", default=0, min_=0, max_=1_000_000, unit="tiles", source_file="map-gen-settings.json"),
-    _field("starting_area", "Starting Area", "Multiplier for 'biter free zone radius'.", CATEGORY_STARTING_AREA, "MapGenSize", default=1, options=["none", "poor", "small", "medium", "good", "none"], min_=0, max_=10, source_file="map-gen-settings.json"),
+    _field("starting_area", "Starting Area", "Multiplier for 'biter free zone radius'.", CATEGORY_STARTING_AREA, "MapGenSize", default=1, options=["none", "poor", "small", "medium", "good"], min_=STARTING_AREA_MIN, max_=STARTING_AREA_MAX, source_file="map-gen-settings.json"),
     _field("peaceful_mode", "Peaceful Mode", "If true, enemy creatures will not attack unless the player first attacks them.", CATEGORY_ENEMIES, "boolean", default=False, source_file="map-gen-settings.json"),
     _field("no_enemies_mode", "No Enemies Mode", "If true, enemy creatures will not naturally spawn.", CATEGORY_ENEMIES, "boolean", default=False, source_file="map-gen-settings.json"),
     _field("default_enable_all_autoplace_controls", "Default Enable All Autoplace Controls", "Whether undefined autoplace_controls should fall back to the default controls.", CATEGORY_ADVANCED, "boolean", default=True, source_file="map-gen-settings.json"),
@@ -132,28 +157,28 @@ MAP_GEN_SETTINGS_SCHEMA = [
     _autoplace("iron-ore", "Iron Ore", "Frequency, size and richness of iron ore deposits.", order_="a-a"),
     _autoplace("uranium-ore", "Uranium Ore", "Frequency, size and richness of uranium ore deposits.", order_="a-f"),
     _autoplace("crude-oil", "Crude Oil", "Frequency, size and richness of crude oil patches.", order_="a-e"),
-    _field("autoplace_controls.water", "Water", "Frequency, size and richness of water patches.", CATEGORY_WATER, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", order_="c-a"),
+    _field("autoplace_controls.water", "Water", "Frequency, size and richness of water patches.", CATEGORY_WATER, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", order_="c-a"),
     _autoplace("trees", "Trees", "Frequency and size of tree clusters.", order_="c-x", category=CATEGORY_TERRAIN),
     _autoplace("enemy-base", "Enemy Bases", "Frequency and size of enemy bases.", order_="c-z", can_be_disabled=False, category=CATEGORY_ENEMIES, richness=False),
-    _field("autoplace_controls.rocks", "Rocks", "Frequency, size and richness of rock patches.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", order_="c-y"),
-    _field("autoplace_controls.starting_area_moisture", "Starting Area Moisture", "Frequency, size and richness of moisture in the starting area.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", order_="c-z"),
-    _field("autoplace_controls.nauvis_cliff", "Nauvis Cliffs", "Frequency, size and richness of cliffs on Nauvis.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 2.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", order_="c-z"),
+    _field("autoplace_controls.rocks", "Rocks", "Frequency, size and richness of rock patches.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", order_="c-y"),
+    _field("autoplace_controls.starting_area_moisture", "Starting Area Moisture", "Frequency, size and richness of moisture in the starting area.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", order_="c-z"),
+    _field("autoplace_controls.nauvis_cliff", "Nauvis Cliffs", "Frequency, size and richness of cliffs on Nauvis.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", order_="c-z"),
     _autoplace("vulcanus_coal", "Vulcanus Coal", "Frequency, size and richness of coal deposits on Vulcanus.", planet_exclusive=["vulcanus"], order_="b-a"),
     _autoplace("calcite", "Calcite", "Frequency, size and richness of calcite deposits.", planet_exclusive=["vulcanus"], order_="b-c"),
     _autoplace("sulfuric_acid_geyser", "Sulfuric Acid Geyser", "Frequency, size and richness of sulfuric acid geysers.", planet_exclusive=["vulcanus"], order_="b-c"),
     _autoplace("tungsten_ore", "Tungsten Ore", "Frequency, size and richness of tungsten ore deposits.", planet_exclusive=["vulcanus"], order_="b-d"),
     _autoplace("gleba_stone", "Gleba Stone", "Frequency, size and richness of stone deposits on Gleba.", planet_exclusive=["gleba"], order_="c-a"),
-    _field("autoplace_controls.gleba_water", "Gleba Water", "Frequency, size and richness of water patches on Gleba.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", planet_exclusive=["gleba"], order_="c-z-b", can_be_disabled=False),
-    _field("autoplace_controls.gleba_plants", "Gleba Plants", "Frequency, size and richness of plant life on Gleba.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", planet_exclusive=["gleba"], order_="c-z-c", can_be_disabled=False),
+    _field("autoplace_controls.gleba_water", "Gleba Water", "Frequency, size and richness of water patches on Gleba.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", planet_exclusive=["gleba"], order_="c-z-b", can_be_disabled=False),
+    _field("autoplace_controls.gleba_plants", "Gleba Plants", "Frequency, size and richness of plant life on Gleba.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", planet_exclusive=["gleba"], order_="c-z-c", can_be_disabled=False),
     _autoplace("scrap", "Scrap", "Frequency and size of scrap piles.", planet_exclusive=["fulgora"], order_="d-a"),
-    _field("autoplace_controls.fulgora_islands", "Fulgora Islands", "Frequency, size and richness of islands on Fulgora.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", planet_exclusive=["fulgora"], order_="c-z-d", can_be_disabled=False),
+    _field("autoplace_controls.fulgora_islands", "Fulgora Islands", "Frequency, size and richness of islands on Fulgora.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", planet_exclusive=["fulgora"], order_="c-z-d", can_be_disabled=False),
     _autoplace("aquilo_crude_oil", "Aquilo Crude Oil", "Frequency, size and richness of crude oil patches on Aquilo.", planet_exclusive=["aquilo"], order_="e-a"),
     _autoplace("fluorine_vent", "Fluorine Vent", "Frequency, size and richness of fluorine vents.", planet_exclusive=["aquilo"], order_="e-c"),
     _autoplace("lithium_brine", "Lithium Brine", "Frequency, size and richness of lithium brine deposits.", planet_exclusive=["aquilo"], order_="e-b"),
-    _field("autoplace_controls.vulcanus_volcanism", "Vulcanus Volcanism", "Frequency, size and richness of volcanic activity on Vulcanus.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", planet_exclusive=["vulcanus"], order_="c-z-a", can_be_disabled=False),
-    _field("autoplace_controls.gleba_enemy_base", "Gleba Enemy Bases", "Frequency and size of enemy bases on Gleba.", CATEGORY_ENEMIES, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", planet_exclusive=["gleba"], order_="z", can_be_disabled=False),
-    _field("autoplace_controls.fulgora_cliff", "Fulgora Cliffs", "Frequency, size and richness of cliffs on Fulgora.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 2.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", planet_exclusive=["fulgora"], space_age_exclusive=True, order_="c-z-c"),
-    _field("autoplace_controls.gleba_cliff", "Gleba Cliffs", "Frequency, size and richness of cliffs on Gleba.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 2.0, "richness": 1.0}, min_=0.0, max_=10.0, source_file="map-gen-settings.json", planet_exclusive=["gleba"], space_age_exclusive=True, order_="c-z-b"),
+    _field("autoplace_controls.vulcanus_volcanism", "Vulcanus Volcanism", "Frequency, size and richness of volcanic activity on Vulcanus.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", planet_exclusive=["vulcanus"], order_="c-z-a", can_be_disabled=False),
+    _field("autoplace_controls.gleba_enemy_base", "Gleba Enemy Bases", "Frequency and size of enemy bases on Gleba.", CATEGORY_ENEMIES, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", planet_exclusive=["gleba"], order_="z", can_be_disabled=False),
+    _field("autoplace_controls.fulgora_cliff", "Fulgora Cliffs", "Frequency, size and richness of cliffs on Fulgora.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", planet_exclusive=["fulgora"], space_age_exclusive=True, order_="c-z-c"),
+    _field("autoplace_controls.gleba_cliff", "Gleba Cliffs", "Frequency, size and richness of cliffs on Gleba.", CATEGORY_TERRAIN, "AutoplaceControl", default={"frequency": 1.0, "size": 1.0, "richness": 1.0}, min_=0.0, max_=AUTOPLACE_MAX, source_file="map-gen-settings.json", planet_exclusive=["gleba"], space_age_exclusive=True, order_="c-z-b"),
     _field("cliff_settings.name", "Cliff Prototype Name", "Name of the cliff prototype.", CATEGORY_TERRAIN, "string", default="cliff", source_file="map-gen-settings.json"),
     _field("cliff_settings.cliff_elevation_0", "Cliff Elevation 0", "Elevation of first row of cliffs.", CATEGORY_TERRAIN, "double", default=10, min_=0, max_=100, source_file="map-gen-settings.json"),
     _field("cliff_settings.cliff_elevation_interval", "Cliff Elevation Interval", "Elevation difference between successive rows of cliffs.", CATEGORY_TERRAIN, "double", default=40, min_=1, max_=200, source_file="map-gen-settings.json"),
@@ -173,7 +198,7 @@ MAP_GEN_SETTINGS_SCHEMA = [
 
 
 MAP_SETTINGS_SCHEMA = [
-    _field("difficulty_settings.technology_price_multiplier", "Technology Price Multiplier", "Multiplier for technology research costs.", CATEGORY_ADVANCED, "double", default=1.0, min_=0.0, max_=100.0, source_file="map-settings.json"),
+    _field("difficulty_settings.technology_price_multiplier", "Technology Price Multiplier", "Multiplier for technology research costs.", CATEGORY_ADVANCED, "double", default=1.0, min_=0.001, max_=1000.0, source_file="map-settings.json"),
     _field("difficulty_settings.spoil_time_modifier", "Spoil Time Modifier", "Modifier for spoil time of items.", CATEGORY_ADVANCED, "double", default=1.0, min_=0.0, max_=100.0, source_file="map-settings.json", space_age_exclusive=True),
     _field("pollution.enabled", "Pollution Enabled", "Whether pollution is enabled at all.", CATEGORY_POLLUTION, "boolean", default=True, source_file="map-settings.json"),
     _field("pollution.diffusion_ratio", "Pollution Diffusion Ratio", "The amount of pollution diffused to neighboring chunk per second.", CATEGORY_POLLUTION, "double", default=0.02, min_=0.0, max_=1.0, source_file="map-settings.json"),
@@ -192,15 +217,15 @@ MAP_SETTINGS_SCHEMA = [
     _field("enemy_evolution.destroy_factor", "Evolution Destroy Factor", "Evolution progress per destroyed spawner.", CATEGORY_EVOLUTION, "double", default=0.002, min_=0.0, max_=1.0, source_file="map-settings.json"),
     _field("enemy_evolution.pollution_factor", "Evolution Pollution Factor", "Evolution progress per unit of pollution.", CATEGORY_EVOLUTION, "double", default=0.0000009, min_=0.0, max_=1.0, source_file="map-settings.json"),
     _field("enemy_expansion.enabled", "Enemy Expansion Enabled", "Whether enemy expansion is enabled.", CATEGORY_EXPANSION, "boolean", default=True, source_file="map-settings.json"),
-    _field("enemy_expansion.max_expansion_distance", "Max Expansion Distance", "Distance in chunks preventing expansions from reaching too far.", CATEGORY_EXPANSION, "uint32", default=5, min_=0, max_=255, unit="chunks", source_file="map-settings.json"),
+    _field("enemy_expansion.max_expansion_distance", "Max Expansion Distance", "Distance in chunks preventing expansions from reaching too far.", CATEGORY_EXPANSION, "uint32", default=7, min_=0, max_=255, unit="chunks", source_file="map-settings.json"),
     _field("enemy_expansion.min_expansion_distance", "Min Expansion Distance", "Distance in chunks preventing expansions from being too close to bases.", CATEGORY_EXPANSION, "uint32", default=3, min_=0, max_=255, unit="chunks", source_file="map-settings.json"),
-    _field("enemy_expansion.friendly_base_influence_radius", "Friendly Base Influence Radius", "Radius around friendly bases influencing expansion scoring.", CATEGORY_EXPANSION, "uint32", default=6, min_=0, max_=50, unit="chunks", source_file="map-settings.json"),
-    _field("enemy_expansion.enemy_building_influence_radius", "Enemy Building Influence Radius", "Radius around enemy buildings influencing expansion scoring.", CATEGORY_EXPANSION, "uint32", default=3, min_=0, max_=50, unit="chunks", source_file="map-settings.json"),
-    _field("enemy_expansion.building_coefficient", "Building Coefficient", "Coefficient for player buildings in expansion scoring.", CATEGORY_EXPANSION, "double", default=0.5, min_=0.0, max_=100.0, source_file="map-settings.json"),
-    _field("enemy_expansion.other_base_coefficient", "Other Base Coefficient", "Coefficient for other enemy bases in expansion scoring.", CATEGORY_EXPANSION, "double", default=3.0, min_=0.0, max_=100.0, source_file="map-settings.json"),
+    _field("enemy_expansion.friendly_base_influence_radius", "Friendly Base Influence Radius", "Radius around friendly bases influencing expansion scoring.", CATEGORY_EXPANSION, "uint32", default=2, min_=0, max_=50, unit="chunks", source_file="map-settings.json"),
+    _field("enemy_expansion.enemy_building_influence_radius", "Enemy Building Influence Radius", "Radius around enemy buildings influencing expansion scoring.", CATEGORY_EXPANSION, "uint32", default=2, min_=0, max_=50, unit="chunks", source_file="map-settings.json"),
+    _field("enemy_expansion.building_coefficient", "Building Coefficient", "Coefficient for player buildings in expansion scoring.", CATEGORY_EXPANSION, "double", default=0.1, min_=0.0, max_=100.0, source_file="map-settings.json"),
+    _field("enemy_expansion.other_base_coefficient", "Other Base Coefficient", "Coefficient for other enemy bases in expansion scoring.", CATEGORY_EXPANSION, "double", default=2.0, min_=0.0, max_=100.0, source_file="map-settings.json"),
     _field("enemy_expansion.neighbouring_chunk_coefficient", "Neighbouring Chunk Coefficient", "Coefficient for neighbouring chunks in expansion scoring.", CATEGORY_EXPANSION, "double", default=0.5, min_=0.0, max_=100.0, source_file="map-settings.json"),
-    _field("enemy_expansion.neighbouring_base_chunk_coefficient", "Neighbouring Base Chunk Coefficient", "Coefficient for neighbouring base chunks in expansion scoring.", CATEGORY_EXPANSION, "double", default=0.5, min_=0.0, max_=100.0, source_file="map-settings.json"),
-    _field("enemy_expansion.max_colliding_tiles_coefficient", "Max Colliding Tiles Coefficient", "Max percentage of unbuildable tiles for expansion candidate.", CATEGORY_EXPANSION, "double", default=0.8, min_=0.0, max_=1.0, source_file="map-settings.json"),
+    _field("enemy_expansion.neighbouring_base_chunk_coefficient", "Neighbouring Base Chunk Coefficient", "Coefficient for neighbouring base chunks in expansion scoring.", CATEGORY_EXPANSION, "double", default=0.4, min_=0.0, max_=100.0, source_file="map-settings.json"),
+    _field("enemy_expansion.max_colliding_tiles_coefficient", "Max Colliding Tiles Coefficient", "Max percentage of unbuildable tiles for expansion candidate.", CATEGORY_EXPANSION, "double", default=0.9, min_=0.0, max_=1.0, source_file="map-settings.json"),
     _field("enemy_expansion.settler_group_min_size", "Settler Group Min Size", "Minimum size of a biter group building a new base.", CATEGORY_EXPANSION, "uint32", default=5, min_=1, max_=1000, source_file="map-settings.json"),
     _field("enemy_expansion.settler_group_max_size", "Settler Group Max Size", "Maximum size of a biter group building a new base.", CATEGORY_EXPANSION, "uint32", default=20, min_=1, max_=1000, source_file="map-settings.json"),
     _field("enemy_expansion.evolution_group_size_factor", "Evolution Group Size Factor", "Factor by which evolution affects group size.", CATEGORY_EXPANSION, "double", default=4.0, min_=0.0, max_=100.0, source_file="map-settings.json"),

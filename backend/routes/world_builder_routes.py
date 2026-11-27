@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 
 from backend.config import BASE_DIR
+from backend.services.world_builder_sanitizer import sanitize_world_config
 from backend.services.world_builder_service import (
     clear_preview_cache,
     create_world,
@@ -21,18 +22,25 @@ logger = logging.getLogger("fsm.routes.world_builder")
 world_builder_bp = Blueprint("world_builder", __name__)
 
 
+def _config_from_request(data: dict) -> tuple[WorldConfig, list[str]]:
+    """Build the WorldConfig the binary will receive; the hash is computed over it too."""
+    settings = data.get("settings")
+    map_settings = data.get("map_settings")
+    config = WorldConfig(
+        world_name=str(data.get("world_name") or ""),
+        seed=data.get("seed"),
+        random_seed=bool(data.get("random_seed", True)),
+        planet=data.get("planet") or "nauvis",
+        settings=settings if isinstance(settings, dict) else {},
+        map_settings=map_settings if isinstance(map_settings, dict) else {},
+    )
+    return sanitize_world_config(config)
+
+
 @world_builder_bp.route("/api/world-builder/config-hash", methods=["POST"])
 def api_world_builder_config_hash():
     try:
-        data = request.get_json(silent=True) or {}
-        config = WorldConfig(
-            world_name=data.get("world_name", ""),
-            seed=data.get("seed"),
-            random_seed=data.get("random_seed", True),
-            planet=data.get("planet", "nauvis"),
-            settings=data.get("settings", {}),
-            map_settings=data.get("map_settings", {}),
-        )
+        config, _errors = _config_from_request(request.get_json(silent=True) or {})
         config_hash = _compute_config_hash(config)
         return jsonify({"config_hash": config_hash})
     except Exception as exc:
@@ -66,16 +74,7 @@ def api_world_builder_status():
 @world_builder_bp.route("/api/world-builder/preview", methods=["POST"])
 def api_world_builder_preview():
     try:
-        data = request.get_json(silent=True) or {}
-        config = WorldConfig(
-            world_name=data.get("world_name", ""),
-            seed=data.get("seed"),
-            random_seed=data.get("random_seed", True),
-            planet=data.get("planet", "nauvis"),
-            settings=data.get("settings", {}),
-            map_settings=data.get("map_settings", {}),
-        )
-        errors = config.validate()
+        config, errors = _config_from_request(request.get_json(silent=True) or {})
         if errors:
             return jsonify({"error": "validation_failed", "errors": errors}), 400
 
@@ -94,17 +93,9 @@ def api_world_builder_preview():
 def api_world_builder_create():
     try:
         data = request.get_json(silent=True) or {}
-        config = WorldConfig(
-            world_name=data.get("world_name", ""),
-            seed=data.get("seed"),
-            random_seed=data.get("random_seed", True),
-            planet=data.get("planet", "nauvis"),
-            settings=data.get("settings", {}),
-            map_settings=data.get("map_settings", {}),
-        )
+        config, errors = _config_from_request(data)
         preview_hash = data.get("preview_hash")
 
-        errors = config.validate()
         if errors:
             return jsonify({"error": "validation_failed", "errors": errors}), 400
 

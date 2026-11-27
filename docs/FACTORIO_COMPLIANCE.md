@@ -176,7 +176,7 @@
 | `--map-settings` | ✅ Compatível | Arquivo JSON gerado em diretório temporário e passado ao binário quando fornecido. |
 | `--map-gen-seed` | ✅ Compatível | Seed passada oficialmente ao binário. |
 | `--preset` | Removido | O conceito de "Preset" não é utilizado nesta versão do World Builder; `--preset` não é mais enviado ao executável (ver WB-V1.7 - Remoção). |
-| `--map-preview-size` | ✅ Compatível | Tamanho do preview fixo em 1024px. |
+| `--map-preview-size` | ✅ Compatível | Tamanho do preview fixo (ver seção 20: `PREVIEW_SIZE = 2048`). |
 | `--map-preview-planet` | ✅ Compatível | Planeta passado oficialmente ao binário. |
 | Diretório temporário | ✅ Compatível | Estrutura `/tmp/world-builder/<uuid>/` usada conforme documentação. |
 | Limpeza de temporários | ✅ Compatível | `shutil.rmtree` remove completamente o diretório após sucesso ou falha. |
@@ -192,6 +192,21 @@
 | API `/options` | ✅ Compatível | Retorna apenas `planets`; chave `presets` removida. |
 | Frontend | ✅ Compatível | Campo Preset removido da interface e dos envios (`preview`/`create`). |
 | Manifesto | ✅ Compatível | Entradas não registram mais o campo `preset`. |
+
+### 20. World Builder — runtime isolado e valores enviados ao binário
+
+Validado contra Factorio 2.0.77 headless (com Space Age) usando o binário real.
+
+| Item | Estado | Observações |
+| --- | --- | --- |
+| `-c <tmp>/config.ini` | ✅ Corrigido | Cada geração roda com `write-data` no diretório temporário. Com o config padrão, o binário trava `factorio/.lock` (o mesmo lock do servidor de jogo) e falhava com `Couldn't acquire exclusive lock` quando o servidor estava rodando ou quando duas gerações se sobrepunham. |
+| `--mod-directory=<factorio>/mods` | ✅ Compatível | O preview e a criação usam o mesmo conjunto de mods do servidor. Omitido quando o diretório não existe. |
+| Concorrência | ✅ Compatível | Um processo de geração por vez (`_FACTORIO_RUN_LOCK`); uma requisição idêntica que estava esperando reaproveita o preview em cache. |
+| `--map-preview-size` | ✅ Compatível | `PREVIEW_SIZE = 2048`. |
+| Sanitização (`world_builder_sanitizer.py`) | ✅ Compatível | Aplicada nas rotas antes do hash. Remove autoplace controls desconhecidos (erro fatal do binário); limita autoplace a 0–6 com `frequency ≥ 1/6` (`water.frequency = 0` aborta a compilação dos noise programs); `starting_area` em 1/6–6; `technology_price_multiplier` em 0.001–1000 (fora disso o binário recusa); campos inteiros arredondados; pares min/max ordenados; seed inteira em 0–4294967295; `elevation` só `elevation_lakes`/`elevation_island`. |
+| Unidades da UI | ✅ Corrigido | Evolução: tempo ×1e-7, destruição ×1e-5, poluição ×1e-7. Cooldown de expansão: minutos ×3600 ticks. "Escala" (terrain, umidade, tipo de terreno) é o inverso de `frequency`, como no GUI oficial. |
+| Teste com binário real | ✅ | `FSM_FACTORIO_INTEGRATION=1 pytest backend/tests/test_world_builder_binary_integration.py` (inclui geração com `factorio/.lock` travado). |
+| Continuidade de penhascos | ⚠️ Não verificado | Enviada como `size` do control `*_cliff`. O preview não renderiza penhascos, então o mapeamento não foi confirmado empiricamente. |
 
 ---
 

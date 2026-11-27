@@ -187,7 +187,7 @@
                     </label>
                     <span class="wb-table-planet" title="${planetDisplay.name}">${planetDisplay.icon}</span>
                     <label class="wb-table-slider">
-                        ${createDiscreteSlider('frequency', factorioValueToIndex(frequency), isDisabled)}
+                        ${createDiscreteSlider('frequency', controlValueToIndex(resourceId, 'frequency', frequency), isDisabled)}
                     </label>
                     <label class="wb-table-slider">
                         ${createDiscreteSlider('size', factorioValueToIndex(size), isDisabled)}
@@ -217,7 +217,7 @@
                 const rawDefaults = field.default || {};
                 const controlDefaults = (rawDefaults && typeof rawDefaults === 'object' && !Array.isArray(rawDefaults))
                     ? rawDefaults
-                    : {frequency: 1, size: 2, richness: 0};
+                    : {frequency: 1, size: 1, richness: 1};
                 const current = (wbState.worldConfig.settings && wbState.worldConfig.settings.autoplace_controls && wbState.worldConfig.settings.autoplace_controls[resourceId]) || controlDefaults;
                 const canBeDisabled = field.can_be_disabled !== false;
                 const isDisabled = canBeDisabled && isAutoplaceControlDisabled(current, ['frequency', 'size']);
@@ -226,7 +226,7 @@
                     : current;
                 const effective = displayValues || controlDefaults;
                 const frequency = effective.frequency != null ? effective.frequency : controlDefaults.frequency;
-                const continuity = ['nauvis_cliff', 'gleba_cliff', 'fulgora_cliff'].includes(resourceId) ? 1.0 : (effective.size != null ? effective.size : controlDefaults.size);
+                const continuity = effective.size != null ? effective.size : controlDefaults.size;
 
                 return `<div class="wb-table-row" data-resource="${resourceId}">
                     <label class="wb-terrain-name">
@@ -278,12 +278,13 @@
                 const biasSlider = row.querySelector('.wb-bias-input');
                 const biasValue = row.querySelector('.wb-bias-value');
 
+                const scaleIndex = factorioValueToIndex(frequencyToScale(freqVal));
                 if (freqSlider) {
-                    freqSlider.value = factorioValueToIndex(freqVal);
+                    freqSlider.value = scaleIndex;
                     freqSlider.disabled = false;
                 }
                 if (freqValue) {
-                    freqValue.textContent = factorioIndexToLabel(factorioValueToIndex(freqVal));
+                    freqValue.textContent = factorioIndexToLabel(scaleIndex);
                 }
 
                 if (biasSlider) {
@@ -295,13 +296,13 @@
                 }
             });
 
-            panel.querySelectorAll('.wb-table-discrete-input').forEach(input => {
-                input.addEventListener('input', handleMoistureTerrainChange);
-                input.addEventListener('change', handleMoistureTerrainChange);
-            });
-            panel.querySelectorAll('.wb-bias-input').forEach(input => {
-                input.addEventListener('input', handleMoistureTerrainChange);
-                input.addEventListener('change', handleMoistureTerrainChange);
+            // Only the moisture/terrain-type rows: binding the whole panel made water,
+            // trees and cliff sliders overwrite control:aux:frequency.
+            [moistureRow, terrainRow].forEach(row => {
+                row.querySelectorAll('.wb-table-discrete-input, .wb-bias-input').forEach(input => {
+                    input.addEventListener('input', handleMoistureTerrainChange);
+                    input.addEventListener('change', handleMoistureTerrainChange);
+                });
             });
         }
 
@@ -319,7 +320,7 @@
             let value;
             if (control === 'frequency') {
                 const index = parseInt(input.value, 10);
-                value = factorioIndexToValue(index).toString();
+                value = String(scaleToFrequency(factorioIndexToValue(index)));
                 const valueSpan = input.parentElement.querySelector(`.wb-table-value[data-control="${control}"]`);
                 if (valueSpan) valueSpan.textContent = factorioIndexToLabel(index);
             } else if (control === 'bias') {
@@ -348,7 +349,7 @@
             const resourceId = row.dataset.resource;
             const control = input.dataset.control;
             const index = parseInt(input.value, 10);
-            const value = factorioIndexToValue(index);
+            const value = indexToControlValue(resourceId, control, index);
 
             const valueSpan = input.parentElement.querySelector(`.wb-table-value[data-control="${control}"]`);
             if (valueSpan) valueSpan.textContent = factorioIndexToLabel(index);
@@ -516,15 +517,15 @@
                         </div>
                         <div class="wb-enemy-slider-row">
                             <span class="wb-table-label" data-i18n="world_builder.enemy.time_factor">Time Factor</span>
-                            ${createNumericSlider('evolution_time_factor', 0, 1000, 10, 40)}
+                            ${createNumericSlider('evolution_time_factor', 0, 1000, 1, 40)}
                         </div>
                         <div class="wb-enemy-slider-row">
                             <span class="wb-table-label" data-i18n="world_builder.enemy.destroy_factor">Destroy Factor</span>
-                            ${createNumericSlider('evolution_destroy_factor', 0, 1000, 10, 200)}
+                            ${createNumericSlider('evolution_destroy_factor', 0, 1000, 1, 200)}
                         </div>
                         <div class="wb-enemy-slider-row">
                             <span class="wb-table-label" data-i18n="world_builder.enemy.pollution_factor">Pollution Factor</span>
-                            ${createNumericSlider('evolution_pollution_factor', 0, 1000, 10, 9)}
+                            ${createNumericSlider('evolution_pollution_factor', 0, 1000, 1, 9)}
                         </div>
                     </div>
                 </div>`;
@@ -536,7 +537,7 @@
                     createAdvancedNumericRow('advanced_map_height', 'world_builder.advanced.map.height', 0, 1000000, 1, 0)
                 ].join('');
                 const technologyRows = [
-                    createAdvancedNumericRow('advanced_technology_price_multiplier', 'world_builder.advanced.technology.price_multiplier', 0, 100, 0.1, 1),
+                    createAdvancedNumericRow('advanced_technology_price_multiplier', 'world_builder.advanced.technology.price_multiplier', 0.001, 1000, 0.001, 1),
                 ].join('');
                 const pollutionRows = [
                     createAdvancedCheckboxRow('advanced_pollution_enabled', 'world_builder.advanced.pollution'),
