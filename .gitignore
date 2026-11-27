@@ -5,9 +5,15 @@ __pycache__/
 *.pyd
 *.env
 *.venv
+.venv*/
 venv/
 ENV/
 env/
+.pytest_cache/
+
+# Agent tooling
+.kilo/
+.claude/settings.local.json
 
 # Flask / backend generated files
 backend/server.pid
@@ -19,8 +25,14 @@ install_progress.json
 # Factorio server install files and runtime data
 factorio/
 
-# Saves and uploaded content
+# Saves, uploaded content and runtime state written by the app
 data/saves/
+data/config/
+data/backups/
+data/mods/
+data/runtime_state.json
+data/settings.json
+data/server_config.json
 
 # Archives and temporary downloads
 *.zip

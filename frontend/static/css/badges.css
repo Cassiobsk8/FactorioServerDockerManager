@@ -1,0 +1,46 @@
+.badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.badge-active {
+    background: var(--badge-success-bg);
+    color: var(--color-success);
+    border: 1px solid var(--badge-success-border);
+}
+
+.badge-inactive {
+    background: var(--badge-muted-bg);
+    color: var(--subtext);
+    border: 1px solid var(--badge-muted-border);
+}
+
+.metric-progress {
+    width: 100%;
+    height: var(--radius-sm);
+    background: rgba(226, 232, 240, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: var(--spacing-sm);
+}
+
+.metric-progress-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--color-primary), var(--color-primary-hover));
+    transition: width var(--transition-normal);
+}
+
+.about-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+

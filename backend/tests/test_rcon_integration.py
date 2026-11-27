@@ -17,11 +17,7 @@ BASE = Path(__file__).resolve().parent.parent.parent
 SETTINGS_PATH = BASE / "data" / "settings.json"
 
 
-@pytest.fixture(autouse=True)
-def _reset_rcon_service():
-    reset_rcon_service()
-    yield
-    reset_rcon_service()
+pytestmark = pytest.mark.usefixtures("rcon_reset")
 
 
 def _reset_settings():

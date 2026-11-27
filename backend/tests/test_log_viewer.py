@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from frontend_assets import read_css
+
 LOG_VIEWER_PATH = (
     Path(__file__).resolve().parent.parent.parent
     / "frontend"
@@ -18,13 +20,6 @@ TEMPLATE_PATH = (
     / "frontend"
     / "templates"
     / "index.html"
-)
-CSS_PATH = (
-    Path(__file__).resolve().parent.parent.parent
-    / "frontend"
-    / "static"
-    / "css"
-    / "app.css"
 )
 
 
@@ -534,7 +529,7 @@ def test_logs_output_element_present():
 
 
 def test_log_viewer_css_class_exists():
-    css = CSS_PATH.read_text(encoding="utf-8")
+    css = read_css()
     assert ".startup-warning" in css  # sanity: CSS file present/loaded
 
 

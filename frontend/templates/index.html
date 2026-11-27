@@ -7,7 +7,17 @@
     <title>Factorio Server Manager</title>
     <link rel="icon" href="{{ url_for('static', filename='icons/favicon.ico') }}" type="image/x-icon" />
     <link rel="icon" href="{{ url_for('static', filename='icons/app-icon.png') }}" type="image/png" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}" />
+    <!-- Order matters: these files are one cascade split at contiguous boundaries. -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/shared.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/saves.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/badges.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/rcon.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/world_builder.css') }}" />
 </head>
 
 <body>
@@ -837,7 +847,12 @@
     <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
     <script src="{{ url_for('static', filename='js/saves.js') }}"></script>
     <script src="{{ url_for('static', filename='js/config.js') }}"></script>
-    <script src="{{ url_for('static', filename='js/world_builder.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/world_builder/state.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/world_builder/api.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/world_builder/components.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/world_builder/render.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/world_builder/controls.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/world_builder/init.js') }}"></script>
     <script src="{{ url_for('static', filename='js/rcon.js') }}"></script>
     <script src="{{ url_for('static', filename='js/access_control.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>

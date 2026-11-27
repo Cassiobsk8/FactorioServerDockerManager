@@ -1,0 +1,135 @@
+.danger-button {
+    padding: var(--font-md) var(--font-lg);
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--color-danger);
+    color: white;
+    cursor: pointer;
+    transition: background var(--transition-fast), transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.danger-button:hover {
+    background: var(--color-danger-hover);
+}
+
+.danger-button:focus {
+    outline: none;
+    box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35);
+}
+
+pre {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-height: calc(100vh - 12rem);
+    white-space: pre-wrap;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    padding: 1.25rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid rgba(148, 163, 184, 0.12);
+    overflow: auto;
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+@media (max-width: 1100px) {
+    .panel-grid {
+        grid-template-columns: 1.6fr 1fr;
+    }
+}
+
+@media (max-width: 980px) {
+    .app-shell {
+        grid-template-columns: 1fr;
+    }
+
+    .panel-grid,
+    .saves-actions-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .sidebar {
+        padding: var(--spacing-md);
+    }
+
+    .card {
+        padding: var(--spacing-md);
+    }
+
+    .status-card {
+        gap: 1rem;
+    }
+}
+
+@media (max-width: 420px) {
+    .app-shell {
+        padding: var(--font-xs);
+        gap: var(--font-xs);
+    }
+
+    .metric-card {
+        padding: var(--font-sm);
+    }
+}
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(7, 10, 22, 0.78);
+    z-index: 50;
+    padding: var(--spacing-lg);
+}
+
+.modal-card {
+    width: min(100%, 560px);
+    background: rgba(15, 23, 42, 0.98);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+    box-shadow: var(--shadow-lg);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+}
+
+.progress-bar {
+    width: 100%;
+    height: var(--radius-md);
+    background: rgba(226, 232, 240, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: var(--spacing-md) 0;
+}
+
+.progress-fill {
+    width: 0%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--color-primary), var(--color-primary-hover));
+    transition: width var(--transition-normal);
+}
+
+.saves-layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+    flex: 1;
+    min-height: 0;
+}
+
+.saves-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-lg);
+}
+

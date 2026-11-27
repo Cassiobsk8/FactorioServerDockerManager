@@ -54,6 +54,7 @@ Environment variables supported:
 - backend/: Flask application and Docker integration
 - frontend/: templates and static assets
 - docker/: Dockerfile for containerization
+- docs/: architecture, versioning, roadmap, Factorio compliance audit and World Builder design
 
 ## How to run locally
 

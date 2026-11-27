@@ -1,6 +1,8 @@
 from pathlib import Path
 import json
 
+from frontend_assets import read_css as _read_css, read_world_builder_js as _read_world_builder_js, static_files as _static_files
+
 
 TEMPLATE_PATH = Path(__file__).resolve().parent.parent.parent / "frontend" / "templates" / "index.html"
 
@@ -26,8 +28,7 @@ def test_all_settings_modules_use_settings_module_card():
 
 
 def test_settings_module_card_css_exists():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
     assert ".settings-module-card" in css
 
 
@@ -36,8 +37,7 @@ def test_old_card_classes_removed():
     assert "placeholder-card" not in html
     assert "access-control-card" not in html
 
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
     assert ".placeholder-card" not in css
     assert ".access-control-card" not in css
 
@@ -56,8 +56,7 @@ def test_startup_preview_not_embedded_in_card():
 
 
 def test_startup_preview_css_exists():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
     assert ".modal-overlay" in css
     assert ".modal-card" in css
     assert ".startup-preview-command" in css
@@ -109,8 +108,7 @@ def test_factorio_account_i18n_keys_exist():
 
 
 def test_factorio_account_css_exists():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
     assert ".factorio-token-row" in css
     assert ".badge-factorio" in css
 
@@ -159,8 +157,7 @@ def test_world_builder_preview_status_and_image():
 
 
 def test_world_builder_css_exists():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
     assert ".world-builder-layout" in css
     assert ".world-builder-preview" in css
     assert ".world-builder-preview-image" in css
@@ -170,8 +167,7 @@ def test_world_builder_css_exists():
 
 
 def test_world_builder_resources_css_exists():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
     assert ".wb-resource-label" in css
     assert ".wb-resource-slider" in css
     assert ".wb-resource-value" in css
@@ -190,17 +186,15 @@ def test_world_builder_resources_dom_structure():
 
 
 def test_world_builder_resources_js_resilient_filter():
-    js_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "js" / "world_builder.js"
-    js = js_path.read_text(encoding="utf-8")
+    js = _read_world_builder_js()
     assert "original_type === 'AutoplaceControl'" in js
     assert "autoplace_controls." in js
     assert "renderResourcesError" in js
 
 
 def test_world_builder_js_exists():
-    js_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "js" / "world_builder.js"
-    assert js_path.exists()
-    js = js_path.read_text(encoding="utf-8")
+    assert _static_files("js/world_builder/", ".js"), "world_builder JS modules missing"
+    js = _read_world_builder_js()
     assert "updatePreview" in js
     assert "createWorld" in js
     assert "markPreviewOutdated" in js
@@ -221,8 +215,7 @@ def test_world_builder_js_exists():
 
 
 def test_world_builder_preview_centers_scroll_on_load():
-    js_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "js" / "world_builder.js"
-    js = js_path.read_text(encoding="utf-8")
+    js = _read_world_builder_js()
     update_preview_start = js.index("async function updatePreview()")
     update_preview_body = js[update_preview_start:]
     assert "image.onload" in update_preview_body, "updatePreview must attach onload to center scroll after preview image loads"
@@ -317,8 +310,7 @@ def test_rcon_prefers_app_state():
 
 
 def test_world_builder_prefers_app_state():
-    wb_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "js" / "world_builder.js"
-    js = wb_path.read_text(encoding="utf-8")
+    js = _read_world_builder_js()
     assert "AppState.get('worldBuilderStatus')" in js
     assert "AppState.get('worldBuilderOptions')" in js
 
@@ -330,15 +322,13 @@ def test_saves_prefers_app_state():
 
 
 def test_world_builder_uses_bootstrap_cache():
-    wb_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "js" / "world_builder.js"
-    js = wb_path.read_text(encoding="utf-8")
+    js = _read_world_builder_js()
     assert "BootstrapCache.get('world-builder-status'" in js
     assert "BootstrapCache.get('world-builder-options'" in js
 
 
 def test_world_builder_init_avoids_duplicate_bootstrap_calls():
-    js_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "js" / "world_builder.js"
-    js = js_path.read_text(encoding="utf-8")
+    js = _read_world_builder_js()
     init_start = js.index("function initWorldBuilder()")
     init_body = js[init_start:]
     assert "loadWorldBuilderOptions()" not in init_body
@@ -412,8 +402,7 @@ def test_about_hero_uses_logo():
 
 
 def test_logo_css_responsive():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
     assert ".brand-logo" in css
     assert "object-fit: contain" in css
 
@@ -431,8 +420,7 @@ def test_language_change_invalidates_cache():
 
 
 def test_world_builder_preview_image_uses_intrinsic_size():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
 
     preview_image_start = css.index(".world-builder-preview-image")
     preview_image_block = css[preview_image_start:]
@@ -444,8 +432,7 @@ def test_world_builder_preview_image_uses_intrinsic_size():
 
 
 def test_world_builder_preview_card_is_fixed_height():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
 
     preview_card_start = css.index(".world-builder-preview-card")
     preview_card_block = css[preview_card_start:]
@@ -456,8 +443,7 @@ def test_world_builder_preview_card_is_fixed_height():
 
 
 def test_world_builder_config_card_has_internal_scroll():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
 
     wb_config_start = css.index(".world-builder-config {")
     wb_config_block = css[wb_config_start:]
@@ -482,8 +468,7 @@ def test_world_builder_config_card_has_internal_scroll():
 
 
 def test_world_builder_layout_has_fixed_height():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
 
     layout_start = css.index(".world-builder-layout {")
     layout_block = css[layout_start:]
@@ -495,8 +480,7 @@ def test_world_builder_layout_has_fixed_height():
 
 
 def test_world_builder_preview_container_allows_scrolling():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
 
     preview_start = css.index(".world-builder-preview {")
     preview_block = css[preview_start:]
@@ -508,8 +492,7 @@ def test_world_builder_preview_container_allows_scrolling():
 
 
 def test_world_builder_preview_image_centers_when_smaller():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
 
     preview_image_start = css.index(".world-builder-preview-image")
     preview_image_block = css[preview_image_start:]
@@ -519,8 +502,7 @@ def test_world_builder_preview_image_centers_when_smaller():
 
 
 def test_app_shell_uses_full_viewport_without_overflow():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
 
     app_shell_start = css.index(".app-shell {")
     app_shell_block = css[app_shell_start:]
@@ -531,8 +513,7 @@ def test_app_shell_uses_full_viewport_without_overflow():
 
 
 def test_content_and_tab_panel_have_fixed_height():
-    css_path = Path(__file__).resolve().parent.parent.parent / "frontend" / "static" / "css" / "app.css"
-    css = css_path.read_text(encoding="utf-8")
+    css = _read_css()
 
     content_start = css.index(".content {")
     content_block = css[content_start:]

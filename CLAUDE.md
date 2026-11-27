@@ -1,0 +1,54 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+A Flask web UI that installs, runs and monitors a **Factorio headless server running inside the same container** as the manager (it targets ZimaOS). Despite the repo name, the manager does not drive Docker: Factorio is started as a child process (`subprocess.Popen`, with its PID in `backend/server.pid`), and the server only runs on Linux (`is_platform_supported()`).
+
+## Commands
+
+```bash
+uv pip install --python .venv/bin/python -r backend/requirements.txt  # system python has no ensurepip; use uv
+.venv/bin/python backend/app.py                    # dev server on http://localhost:5000 (debug=True)
+.venv/bin/python -m pytest                         # full suite (pytest.ini: testpaths=backend/tests, -q)
+.venv/bin/python -m pytest backend/tests/test_rcon.py           # single file
+.venv/bin/python -m pytest backend/tests/test_rcon.py -k auth   # single test or pattern
+docker compose up --build                 # container: 5000 web, 34197/udp game, 27015 RCON
+```
+
+Run from the repo root (tests import `backend.*`). There is no linter or formatter config. `pytest.ini` restricts collection to `test_*.py`, so `backend/tests/manual_rcon_test.py` (a manual script) is excluded.
+
+Test helpers live next to the tests and are imported as plain modules (`backend/tests/` has no `__init__.py`): `rcon_fakes.py` (`pack`, `FakeSocket`, `auth_ok_socket`, `cmd_response_socket`) and `frontend_assets.py` (`read_css()`, `read_world_builder_js()`, which concatenate the split files in the order `index.html` loads them). `conftest.py` provides the opt-in `rcon_reset` fixture (`pytestmark = pytest.mark.usefixtures("rcon_reset")`).
+
+Known baseline: 5 tests fail (4 stale asserts in `test_frontend_ui.py`, 1 in `test_server_lifecycle_regression.py`). `test_rcon_integration.py` deletes the real `data/settings.json` around each test.
+
+## Architecture
+
+**Backend (`backend/`)**
+- `app.py` → `create_app()` registers one `register_*_routes(app)` per module in `routes/` (Flask Blueprints). Routes are thin, and the logic lives in `services/`.
+- `config.py` holds every filesystem path (data/, logs/, factorio/, PID, settings files) plus `DEFAULT_APP_SETTINGS`. Services import these constants at module level, so **tests isolate state with `monkeypatch.setattr(<service_module>, "SAVE_DIR", tmp_path / ...)`** and similar, patching the name inside the service module that uses it.
+- `docker_manager.py` is a legacy facade that re-exports `factorio_service` functions (`ServerManager = FactorioService`). New code should import from `services/` directly.
+- Key services:
+  - `factorio_service.py`: install (download or extract the archive, normalize the layout), start/stop/restart, PID tracking, `server-settings.json` load/save (created from `backend/data/server-settings.example.json`; autosave is always enforced).
+  - `startup_builder.py` (`RuntimeStartupBuilder`): builds the Factorio CLI args (`--start-server`, ports, RCON, admin/ban/white lists, server-id). `startup_validation_service.py` checks them before start.
+  - `rcon_service.py`: a Source RCON client implemented directly over sockets, used as a module-level singleton through `get_rcon_service()` and `reset_rcon_service()`. Tests reset it in an autouse fixture.
+  - `settings_service.py`: app preferences in `data/settings.json` (language, RCON, ports, Factorio account token).
+  - `runtime_state_service.py` / `runtime_session.py`: track settings changed while the server runs ("Restart Required" badge), stored in `data/runtime_state.json`.
+  - `log_manager.py`: install, server, crash and runtime logs in `logs/`.
+  - World Builder: `world_builder_service.py` runs the real Factorio binary (`--generate-map-preview`, `--create=`) in temp dirs, deep-merging user config over the official map-gen and map-settings defaults. Previews are cached by config hash. `world_builder_schema/schema.py` is the field schema, and `world_builder_config_engine.py` turns it into form definitions for the frontend. Previews are always rendered by Factorio, never by the browser.
+
+**Frontend (`frontend/`)**
+- A single Jinja page, `templates/index.html`, with tabs (Dashboard, Saves, World Builder, Console, Server Settings, About), plus plain JS files loaded in order as globals (no bundler or modules). Load order matters: `utils.js` → `core/app_state.js` (`AppState.bootstrap()` prefetches API data through `BootstrapCache`) → `i18n.js` → feature modules → `app.js`.
+- The World Builder JS is split into `js/world_builder/` (`state` → `api` → `components` → `render` → `controls` → `init`). Top-level functions and `const`/`let` are shared globals across these files, and only `init.js` starts things (`initWorldBuilder` on DOMContentLoaded).
+- CSS is one cascade split by area into `static/css/` (`base`, `dashboard`, `components`, `settings`, `shared`, `saves`, `badges`, `about`, `rcon`, `world_builder`) and loaded by `<link>` tags in that order. Add rules to the file for the area you're touching. A new CSS or JS file needs its own `<link>`/`<script>` in `index.html` at the right position, and the UI tests pick it up from there automatically.
+- i18n: elements use `data-i18n="key"` and JS uses `t(key)`. **Any new UI string must be added to all four files** in `frontend/i18n/` (`en`, `pt_BR`, `es`, `zh_CN`).
+- `docs/ARCHITECTURE.md` defines a **frozen** tab layout that says where features go (server operations → Dashboard, saves → Saves, RCON → Console, configuration → Server Settings, preferences → Sidebar). Modules in Server Settings must use the `.settings-module-card` component.
+
+## Project conventions
+
+- The version lives only in `backend/version.py` (`APP_VERSION`, `RELEASE_NAME`, `BUILD_DATE`). The release steps are in `docs/VERSIONING.md` (also update `CHANGELOG.md`, `docs/ROADMAP.md` and `README.md`). README's stated version and stats are out of date.
+- Commit messages use Conventional Commits with Portuguese descriptions, e.g. `fix(rcon): melhorar robustez da conexão`.
+- `docs/FACTORIO_COMPLIANCE.md` records known differences from official Factorio server behavior. Check it before changing startup, RCON or settings handling. The World Builder design and schema are in `docs/WORLD_BUILDER_ARCHITECTURE.md` (long, so read only the section you need) and `docs/WORLD_BUILDER_SCHEMA.md`.
+- `data/` runtime files (`settings.json`, `runtime_state.json`, `config/`, `saves/`) are written by the app and gitignored. Don't commit them.
+- Environment variables: `FACTORIO_SERVER_ARCHIVE` (local archive) and `FACTORIO_SERVER_ARCHIVE_URL` (defaults to the stable headless linux64 download).

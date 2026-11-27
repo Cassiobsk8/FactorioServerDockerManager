@@ -60,7 +60,7 @@ BUILD_DATE = "YYYY-MM-DD"
 
 1. Update `backend/version.py` with the new version, release name, and build date.
 2. Update `CHANGELOG.md` with the changes for the new version.
-3. Update `ROADMAP.md` if planning new future versions.
+3. Update `docs/ROADMAP.md` if planning new future versions.
 4. Update `README.md` with the new version information.
 5. Run tests to ensure everything works:
    ```bash

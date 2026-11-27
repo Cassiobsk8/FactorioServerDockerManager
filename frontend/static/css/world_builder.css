@@ -1,0 +1,710 @@
+/* ---------------- WORLD BUILDER ---------------- */
+
+.wb-scroll-area {
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.wb-footer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    padding-top: var(--spacing-sm);
+    border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.wb-footer .action-group {
+    margin-top: 0;
+    display: flex;
+    flex-direction: row;
+    gap: var(--font-sm);
+}
+
+.world-builder-create-hint {
+    margin: 0;
+}
+
+.wb-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.wb-world-name-label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.wb-preset-label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.wb-reset-button {
+    height: fit-content;
+}
+
+.wb-seed-label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.wb-planet-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-shrink: 0;
+}
+
+.wb-planet-inline span {
+    font-size: 0.8rem;
+    color: var(--subtext);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.wb-planet-inline select {
+    width: auto;
+    min-width: 120px;
+    padding: 0.35rem 0.7rem;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border-radius: 999px;
+    letter-spacing: 0.04em;
+}
+
+.wb-auto-update-label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    font-size: 0.8rem;
+    color: var(--subtext);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.wb-auto-update-label input[type="checkbox"] {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--accent);
+}
+
+.wb-description {
+    padding: 0.35rem var(--spacing-sm);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px dashed rgba(148, 163, 184, 0.18);
+    color: var(--subtext);
+    font-size: var(--font-sm);
+    font-style: italic;
+    min-height: 1.5rem;
+}
+
+.wb-scroll-area #world-builder-form {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.wb-tabs {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    flex: 1;
+    min-height: 0;
+}
+
+.wb-tab-list {
+    display: flex;
+    gap: var(--spacing-xs);
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.wb-tab {
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: none;
+    border-bottom: 2px solid transparent;
+    border-radius: 0;
+    background: transparent;
+    color: var(--subtext);
+    font-size: var(--font-sm);
+    font-weight: 600;
+    cursor: pointer;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.wb-tab:hover {
+    color: var(--text);
+}
+
+.wb-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+}
+
+.wb-tab-panel {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    flex: 1;
+    min-height: 0;
+}
+
+.wb-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.wb-section-title {
+    font-size: var(--font-sm);
+    font-weight: 700;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 0;
+}
+
+.wb-section-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.wb-section-divider {
+    height: 1px;
+    background: rgba(148, 163, 184, 0.12);
+    margin: var(--spacing-xs) 0;
+}
+
+.wb-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md);
+    border-radius: var(--radius-md);
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(148, 163, 184, 0.08);
+}
+
+.wb-group-title {
+    font-size: var(--font-sm);
+    font-weight: 700;
+    color: var(--subtext);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin: 0;
+}
+
+.wb-group-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.wb-table-row {
+    display: grid;
+    grid-template-columns: var(--wb-table-grid);
+    gap: var(--spacing-sm) var(--spacing-md);
+    align-items: center;
+    padding: var(--spacing-sm) 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+    min-width: 0;
+}
+
+.wb-table-row:last-child {
+    border-bottom: none;
+}
+
+.wb-table {
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    flex: 1;
+    min-height: 0;
+}
+
+.wb-table-header {
+    display: grid;
+    grid-template-columns: var(--wb-table-grid);
+    gap: var(--spacing-sm) var(--spacing-md);
+    padding: var(--spacing-sm) 0;
+    font-size: var(--font-xs);
+    font-weight: 700;
+    color: var(--subtext);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    position: sticky;
+    top: 0;
+    background: rgba(15, 23, 42, 0.96);
+    z-index: 1;
+    min-width: 0;
+}
+
+.wb-tab-panel[data-wb-tab-panel="resources"] .wb-table-header > :nth-child(n + 4) {
+    text-align: center;
+}
+
+.wb-table-body {
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+    overscroll-behavior: contain;
+}
+
+.wb-table-checkbox-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wb-table-label {
+    font-size: var(--font-sm);
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.wb-table-planet {
+    font-size: 1.1rem;
+    color: var(--subtext);
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+}
+
+.wb-table-checkbox-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+}
+
+.wb-table-checkbox {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.wb-table-slider {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    align-items: center;
+    min-width: 0;
+}
+
+.wb-table-value {
+    font-size: var(--font-xs);
+    color: var(--subtext);
+    font-variant-numeric: tabular-nums;
+}
+
+.wb-table-input {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+.wb-table-discrete-input {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+.wb-terrain-divider {
+    height: 1px;
+    background: rgba(148, 163, 184, 0.12);
+    margin: var(--spacing-xs) 0;
+}
+
+.wb-enemy-table-wrapper {
+    display: flex;
+    flex-direction: column;
+}
+
+.wb-enemy-group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.wb-enemy-row {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    gap: var(--spacing-md);
+    align-items: center;
+    padding: var(--spacing-sm) 0;
+}
+
+.wb-enemy-group:first-child .wb-table-header {
+    grid-template-columns: 1.5fr 1fr 1fr;
+}
+
+.wb-enemy-group:first-child .wb-table-header span:not(.wb-table-checkbox-header) {
+    text-align: center;
+}
+
+.wb-enemy-slider-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 220px) 1fr;
+    gap: var(--spacing-md);
+    align-items: center;
+    padding: var(--spacing-xs) 0;
+}
+
+.wb-enemy-slider-row .wb-table-label {
+    min-width: 0;
+}
+
+.wb-enemy-slider-row .wb-table-slider,
+.wb-enemy-slider-row .wb-numeric-slider {
+    min-width: 0;
+}
+
+.wb-advanced-row {
+    display: grid;
+    grid-template-columns: minmax(180px, 220px) 1fr auto;
+    gap: var(--spacing-md);
+    align-items: center;
+    padding: var(--spacing-xs) 0;
+}
+
+.wb-advanced-spacer {
+    min-width: 0;
+}
+
+.wb-advanced-slider-input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+.wb-advanced-field {
+    justify-self: end;
+    display: flex;
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.wb-advanced-numeric-value {
+    width: 56px;
+    padding: 0.4rem var(--spacing-md);
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font-size: var(--font-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    -moz-appearance: textfield;
+}
+
+.wb-advanced-numeric-value::-webkit-inner-spin-button,
+.wb-advanced-numeric-value::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.wb-advanced-suffix {
+    font-size: var(--font-sm);
+    color: var(--subtext);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.wb-advanced-checkbox-row {
+    padding: var(--spacing-xs) 0;
+}
+
+.wb-numeric-slider {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex: 1;
+    min-width: 0;
+}
+
+.wb-numeric-slider-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.15rem;
+    flex-shrink: 0;
+}
+
+.wb-numeric-slider-suffix {
+    font-size: 0.75rem;
+    color: var(--subtext);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.wb-numeric-slider-input {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--accent);
+}
+
+.wb-numeric-slider-value {
+    width: 56px;
+    padding: 0.4rem var(--spacing-md);
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font-size: var(--font-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    flex-shrink: 0;
+    -moz-appearance: textfield;
+}
+
+.wb-numeric-slider-value::-webkit-inner-spin-button,
+.wb-numeric-slider-value::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.wb-numeric-slider-value:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    outline: none;
+}
+
+.wb-placeholder-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 600;
+    color: var(--text);
+    cursor: not-allowed;
+}
+
+.wb-placeholder-checkbox input[type="checkbox"] {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--accent);
+}
+
+.wb-placeholder-slider {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.wb-placeholder-slider label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    color: var(--subtext);
+    font-size: var(--font-xs);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.wb-placeholder-slider input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    opacity: 0.5;
+}
+
+.wb-placeholder-select {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    color: var(--subtext);
+    font-size: var(--font-sm);
+    font-weight: 600;
+}
+
+.wb-placeholder-select select {
+    width: 100%;
+    padding: var(--font-sm) var(--spacing-md);
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--subtext);
+    opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+    .wb-header {
+        grid-template-columns: 1fr;
+    }
+
+    .wb-meta-row {
+        grid-template-columns: 1fr;
+    }
+
+    .wb-table-header,
+    .wb-table-row {
+        grid-template-columns: var(--wb-table-grid);
+        gap: var(--spacing-sm);
+    }
+
+    .wb-enemy-row {
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: var(--spacing-sm);
+    }
+
+    .wb-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .wb-footer .action-group {
+        flex-direction: column;
+    }
+}
+
+/* Terrain tab - Map type row */
+.wb-map-type-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    padding: var(--spacing-sm) 0;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+.wb-map-type-label {
+    font-size: var(--font-sm);
+    font-weight: 700;
+    color: var(--text);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+
+.wb-map-type-select {
+    padding: 0.35rem var(--spacing-md);
+    border-radius: var(--radius-md);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text);
+    font-size: var(--font-sm);
+    font-weight: 600;
+    cursor: pointer;
+    width: 300px;
+}
+
+/* Terrain tab - Groups */
+.wb-terrain-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+    border: none;
+}
+
+.wb-terrain-group + .wb-terrain-group {
+    margin-top: var(--spacing-sm);
+}
+
+.wb-terrain-group + .wb-terrain-group::before {
+    content: '';
+    height: 1px;
+    flex: 0 0 1px;
+    margin-bottom: var(--spacing-xs);
+    background: rgba(148, 163, 184, 0.18);
+}
+
+.wb-terrain-table {
+    --wb-table-grid: var(--wb-terrain-grid);
+}
+
+.wb-terrain-table-header {
+    display: grid;
+    grid-template-columns: var(--wb-terrain-grid);
+    column-gap: var(--wb-terrain-column-gap);
+    padding: var(--spacing-sm) 0;
+    font-size: var(--font-xs);
+    font-weight: 700;
+    color: var(--subtext);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+    min-width: 0;
+}
+
+.wb-terrain-table-header > span {
+    text-align: center;
+}
+
+.wb-terrain-table .wb-table-row {
+    column-gap: var(--wb-terrain-column-gap);
+    padding: var(--spacing-xs) 0;
+}
+
+.wb-terrain-table .wb-table-slider input[type="range"] {
+    width: 100%;
+}
+
+.wb-terrain-name {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    min-width: 0;
+}
+
+.wb-terrain-name .wb-table-label {
+    flex: 1;
+}
+
+.wb-tab-panel[data-wb-tab-panel="terrain"] {
+    gap: var(--spacing-xs);
+}
+
+/* Bias slider */
+.wb-bias-slider {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    align-items: center;
+    min-width: 0;
+}
+
+.wb-bias-slider input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+.wb-bias-input {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+.wb-bias-value {
+    font-size: var(--font-xs);
+    color: var(--subtext);
+    font-variant-numeric: tabular-nums;
+    min-width: 2.5rem;
+    text-align: center;
+}
+
+/* Terrain planet cell reuses existing .wb-table-planet */

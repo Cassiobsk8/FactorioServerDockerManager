@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import socket
 import struct
-from typing import List
 from unittest import mock
 
 import pytest
@@ -20,87 +19,9 @@ from backend.services.rcon_service import (
     reset_rcon_service,
 )
 from backend.services.settings_service import save_app_settings
+from rcon_fakes import FakeSocket, auth_ok_socket as _auth_ok_socket, cmd_response_socket as _cmd_response_socket, pack as _pack
 
-
-@pytest.fixture(autouse=True)
-def _reset_rcon_service():
-    reset_rcon_service()
-    yield
-    reset_rcon_service()
-
-
-def _pack(request_id: int, response_type: int, body: str) -> bytes:
-    payload = struct.pack("<ii", request_id, response_type) + body.encode("utf-8") + b"\x00\x00"
-    return struct.pack("<i", len(payload)) + payload
-
-
-class FakeSocket:
-    """Minimal socket stub that replays a stream of scripted packets."""
-
-    def __init__(self, packets: List[bytes], recv_side_effect=None):
-        self._stream = b"".join(packets)
-        self._pos = 0
-        self.sent: List[bytes] = []
-        self.timeout = 5
-        self.closed = False
-        self._recv_side_effect = recv_side_effect
-
-    def sendall(self, data: bytes) -> None:
-        self.sent.append(data)
-
-    def recv(self, n: int) -> bytes:
-        if self._recv_side_effect is not None:
-            effect = self._recv_side_effect
-            self._recv_side_effect = None
-            if isinstance(effect, Exception):
-                raise effect
-        if self._pos >= len(self._stream):
-            return b""
-        chunk = self._stream[self._pos:self._pos + n]
-        self._pos += len(chunk)
-        return chunk
-
-    def close(self) -> None:
-        self.closed = True
-
-    def fileno(self) -> int:
-        return 9999
-
-    def gettimeout(self) -> Optional[float]:
-        return self.timeout
-
-    def settimeout(self, value: float) -> None:
-        self.timeout = value
-
-    def setsockopt(self, level, optname, value):
-        pass
-
-    def getpeername(self):
-        return ("127.0.0.1", 27015)
-
-
-def _auth_ok_socket() -> FakeSocket:
-    # Auth request uses request id 1; server responds with id 1 on success.
-    # A trailing empty SERVERDATA_RESPONSE_VALUE may follow and is drained
-    # by _authenticate.
-    return FakeSocket(
-        packets=[
-            _pack(1, 2, ""),
-            _pack(1, 0, ""),
-        ]
-    )
-
-
-def _cmd_response_socket(body: str, commands: int = 1) -> FakeSocket:
-    # After auth (id 1), an empty trailing packet is drained by _authenticate.
-    # Each exec command is sent with id 2, 3, ...
-    packets = [_pack(1, 2, "")]
-    packets.append(_pack(1, 0, ""))  # drained by _authenticate
-    for cmd_id in range(2, 2 + commands):
-        packets.append(_pack(cmd_id, 0, body))   # exec response
-        packets.append(_pack(cmd_id, 0, ""))      # terminator
-    return FakeSocket(packets=packets)
-
+pytestmark = pytest.mark.usefixtures("rcon_reset")
 
 
 def test_connect_success_returns_true():
