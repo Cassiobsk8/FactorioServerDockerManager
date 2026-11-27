@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ t.get('auth.title', 'Sign in') }} · Factorio Server Manager</title>
+    <link rel="icon" href="{{ url_for('static', filename='icons/favicon.ico') }}" type="image/x-icon" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/settings.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
+</head>
+
+<body class="login-body">
+    <main class="panel card login-card">
+        <div class="login-brand">
+            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="" class="login-logo" />
+            <div>
+                <h1>Factorio</h1>
+                <p>Server Manager</p>
+            </div>
+        </div>
+        <form method="post" action="{{ url_for('auth.login') }}" class="login-form">
+            <label>
+                <span>{{ t.get('auth.username', 'Username') }}</span>
+                <input type="text" name="username" autocomplete="username" required autofocus />
+            </label>
+            <label>
+                <span>{{ t.get('auth.password', 'Password') }}</span>
+                <input type="password" name="password" autocomplete="current-password" required />
+            </label>
+            {% if error %}
+            <p class="login-error" role="alert">{{ error }}</p>
+            {% endif %}
+            <button type="submit">{{ t.get('auth.submit', 'Sign in') }}</button>
+        </form>
+    </main>
+</body>
+
+</html>

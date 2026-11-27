@@ -1,3 +1,25 @@
+        // Session expired (login enabled): any API call answering 401 sends the user to /login.
+        (function installAuthRedirect() {
+            if (typeof window.fetch !== 'function') return;
+            const originalFetch = window.fetch.bind(window);
+            window.fetch = async function (...args) {
+                const response = await originalFetch(...args);
+                if (response.status === 401 && window.location.pathname !== '/login') {
+                    // RCON routes also answer 401 (wrong RCON password): only the
+                    // manager's own login guard means "sign in again".
+                    try {
+                        const body = await response.clone().json();
+                        if (body && body.error === 'authentication_required') {
+                            window.location.href = '/login';
+                        }
+                    } catch (err) {
+                        // not JSON: leave it to the caller
+                    }
+                }
+                return response;
+            };
+        })();
+
         function escapeHtml(str) {
             return String(str)
                 .replace(/&/g, '&amp;')

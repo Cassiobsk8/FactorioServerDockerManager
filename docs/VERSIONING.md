@@ -21,6 +21,8 @@ All other parts of the project import from this file. Never hardcode version num
 
 | Version | Release Name | Status | Build Date |
 | --- | --- | --- | --- |
+| 3.1.0 | Production Hardening | Stable | 2026-11-27 |
+| 3.0.0 | World Builder | Stable | 2026-07-19 |
 | 2.7.0 | Frontend Polish | Stable | 2026-07-18 |
 | 2.6.1 | Frontend Polish Preview | Development | 2026-07-17 |
 | 2.6.0 | Frontend Foundation | Stable | 2026-07-17 |

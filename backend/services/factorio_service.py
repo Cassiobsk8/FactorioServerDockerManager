@@ -9,6 +9,7 @@ import signal
 import shutil
 import subprocess
 import tarfile
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -35,7 +36,15 @@ from backend.config import (
     WHITELIST_PATH,
 )
 from backend.services.log_manager import get_log_manager
-from backend.services.rcon_service import connect_rcon_service, disconnect_rcon_service
+from backend.services.rcon_service import (
+    RconAuthError,
+    RconConnectionError,
+    RconNotConfiguredError,
+    RconTimeoutError,
+    connect_rcon_service,
+    disconnect_rcon_service,
+    get_rcon_service,
+)
 from backend.services.runtime_session import get_runtime_session
 from backend.services.save_service import load_active_save
 from backend.services.settings_service import load_app_settings
@@ -50,12 +59,28 @@ class FactorioService:
     def get_status(self) -> str:
         if not is_server_installed():
             return "not_installed"
-        pid = _read_pid()
-        if pid is None or not _is_process_running(pid):
-            return "stopped"
-        return "running"
+        if _stopping:
+            return "stopping"
+        # A stop can hold the lock for the whole shutdown: answer instead of blocking
+        # every status poll behind it.
+        if not _lifecycle_lock.acquire(timeout=0.5):
+            return "stopping" if _stopping else "starting"
+        try:
+            pid = _read_pid()
+            if pid is not None:
+                if _is_process_running(pid):
+                    return "running"
+                _record_unexpected_exit(pid)
+            return "crashed" if _last_exit is not None else "stopped"
+        finally:
+            _lifecycle_lock.release()
+
+    def get_last_exit(self) -> Optional[Dict[str, Any]]:
+        """Details of the last unexpected exit, or None after a clean stop/start."""
+        return dict(_last_exit) if _last_exit is not None else None
 
     def start_server(self) -> str:
+        global _process, _last_exit
         if not is_server_installed():
             raise RuntimeError("Server is not installed")
 
@@ -65,33 +90,36 @@ class FactorioService:
                 "The downloaded headless archive is Linux-only and cannot execute on Windows."
             )
 
-        pid = _read_pid()
-        if pid is not None and _is_process_running(pid):
-            return "already running"
+        with _lifecycle_lock:
+            pid = _read_pid()
+            if pid is not None and _is_process_running(pid):
+                return "already running"
 
-        log_manager = get_log_manager()
-        log_manager.ensure()
-        log_manager.append_runtime(
-            f"Starting factorio server (pid pending) {datetime.now(timezone.utc).isoformat()}"
-        )
-
-        cmd = _factorio_command()
-        logger.info("Starting factorio server with cmd: %s", cmd)
-
-        log_handle = log_manager.server_log.open("ab")
-        try:
-            process = subprocess.Popen(
-                cmd,
-                cwd=str(INSTALL_DIR),
-                stdin=subprocess.DEVNULL,
-                stdout=log_handle,
-                stderr=subprocess.STDOUT,
-                close_fds=True,
+            log_manager = get_log_manager()
+            log_manager.ensure()
+            log_manager.append_runtime(
+                f"Starting factorio server (pid pending) {datetime.now(timezone.utc).isoformat()}"
             )
-        finally:
-            log_handle.close()
-        _write_pid(process.pid)
-        get_runtime_session().start(process.pid)
+
+            cmd = _factorio_command()
+            logger.info("Starting factorio server with cmd: %s", cmd)
+
+            log_handle = log_manager.server_log.open("ab")
+            try:
+                process = subprocess.Popen(
+                    cmd,
+                    cwd=str(INSTALL_DIR),
+                    stdin=subprocess.DEVNULL,
+                    stdout=log_handle,
+                    stderr=subprocess.STDOUT,
+                    close_fds=True,
+                )
+            finally:
+                log_handle.close()
+            _process = process
+            _last_exit = None
+            _write_pid(process.pid)
+            get_runtime_session().start(process.pid)
         connect_rcon_service()
         log_manager.append_runtime(
             f"Factorio started (pid={process.pid}) {datetime.now(timezone.utc).isoformat()}"
@@ -99,21 +127,41 @@ class FactorioService:
         logger.info("Factorio started (pid=%s)", process.pid)
         return "started"
 
-    def stop_server(self) -> str:
-        pid = _read_pid()
-        if pid is None:
-            return "not running"
+    def stop_server(self, timeout: Optional[float] = None) -> str:
+        """Save (via RCON when available), SIGTERM, wait, and SIGKILL only as a last resort.
 
-        if _is_process_running(pid):
+        The PID file is cleared only once the process is really gone, so a slow
+        shutdown is never reported as "stopped" while Factorio is still writing the save.
+        """
+        global _last_exit, _stopping
+        with _lifecycle_lock:
+            _last_exit = None
+            pid = _read_pid()
+            if pid is None:
+                return "not running"
+            _stopping = True
             try:
-                os.kill(pid, signal.SIGTERM)
-            except OSError:
-                pass
+                return self._stop_locked(pid, timeout)
+            finally:
+                _stopping = False
 
-            for _ in range(20):
-                if not _is_process_running(pid):
-                    break
-                time.sleep(0.1)
+    def _stop_locked(self, pid: int, timeout: Optional[float]) -> str:
+        if _is_process_running(pid):
+            if timeout is None:
+                timeout = _stop_timeout_seconds()
+            _save_before_stop()
+            _signal(pid, signal.SIGTERM)
+            if not _wait_for_exit(pid, timeout):
+                logger.warning(
+                    "Factorio (pid=%s) did not exit %ss after SIGTERM; sending SIGKILL", pid, timeout
+                )
+                get_log_manager().append_runtime(
+                    f"Factorio (pid={pid}) ignored SIGTERM for {timeout}s, killed "
+                    f"{datetime.now(timezone.utc).isoformat()}"
+                )
+                _signal(pid, signal.SIGKILL)
+                if not _wait_for_exit(pid, KILL_WAIT_SECONDS):
+                    raise RuntimeError(f"Factorio process {pid} did not exit after SIGKILL")
 
         _clear_pid()
         get_runtime_session().stop()
@@ -204,12 +252,176 @@ def _clear_pid() -> None:
         PID_PATH.unlink()
 
 
+_process: Optional[subprocess.Popen] = None
+_last_exit: Optional[Dict[str, Any]] = None
+_stopping = False
+_lifecycle_lock = threading.RLock()
+
+KILL_WAIT_SECONDS = 5.0
+SAVE_WAIT_SECONDS = 15.0
+_POLL_INTERVAL = 0.1
+
+
+def _proc_state(pid: int) -> Optional[str]:
+    """Single-letter state from /proc/<pid>/stat (``Z`` = zombie); None if unavailable."""
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    _, _, rest = stat.rpartition(")")
+    fields = rest.split()
+    return fields[0] if fields else None
+
+
 def _is_process_running(pid: int) -> bool:
+    """True only for a live (non-zombie) process.
+
+    ``os.kill(pid, 0)`` alone also succeeds for a zombie, so a crashed child that
+    nobody reaped used to be reported as "running" forever.
+    """
+    proc = _process
+    if proc is not None and proc.pid == pid and hasattr(proc, "poll"):
+        return proc.poll() is None
+    if hasattr(os, "WNOHANG"):
+        try:
+            reaped, _ = os.waitpid(pid, os.WNOHANG)
+            if reaped == pid:
+                return False
+        except ChildProcessError:
+            pass  # not our child (e.g. started before the manager restarted)
+        except OSError:
+            return False
     try:
         os.kill(pid, 0)
-        return True
     except OSError:
         return False
+    if _proc_state(pid) == "Z":
+        return False
+    # After a container restart PIDs are small and get reused: a stale server.pid can
+    # point at an unrelated process (even the manager itself).
+    if pid == os.getpid():
+        return False
+    argv0 = _proc_argv0(pid)
+    return argv0 is None or Path(argv0).name == "factorio"
+
+
+def _proc_argv0(pid: int) -> Optional[str]:
+    try:
+        raw = Path(f"/proc/{pid}/cmdline").read_bytes()
+    except OSError:
+        return None
+    first = raw.split(b"\0", 1)[0]
+    return first.decode("utf-8", errors="replace") if first else None
+
+
+def claim_unhandled_exit() -> Optional[Dict[str, Any]]:
+    """Return the last unexpected exit once (for the supervisor's auto-restart)."""
+    with _lifecycle_lock:
+        if _last_exit is None or _last_exit.get("restart_handled"):
+            return None
+        _last_exit["restart_handled"] = True
+        return dict(_last_exit)
+
+
+def clear_stale_pid() -> bool:
+    """At manager boot: drop a server.pid left by a previous container/session."""
+    with _lifecycle_lock:
+        pid = _read_pid()
+        if pid is None or _is_process_running(pid):
+            return False
+        _clear_pid()
+        get_runtime_session().stop()
+        get_log_manager().append_runtime(
+            f"Cleared stale PID {pid} from a previous session {datetime.now(timezone.utc).isoformat()}"
+        )
+        return True
+
+
+def _exit_code(pid: int) -> Optional[int]:
+    proc = _process
+    if proc is not None and proc.pid == pid:
+        return getattr(proc, "returncode", None)
+    return None
+
+
+def _record_unexpected_exit(pid: int) -> None:
+    """The PID file says running but the process is gone: Factorio exited on its own."""
+    global _last_exit
+    exit_code = _exit_code(pid)
+    detected_at = datetime.now(timezone.utc).isoformat()
+    _last_exit = {
+        "pid": pid,
+        "exit_code": exit_code,
+        "detected_at": detected_at,
+        "restart_handled": False,
+    }
+    _clear_pid()
+    get_runtime_session().stop()
+    try:
+        disconnect_rcon_service()
+    except Exception:  # pragma: no cover - best effort
+        pass
+    log_manager = get_log_manager()
+    tail = "\n".join(log_manager.read_server_log().splitlines()[-40:])
+    log_manager.append_crash(
+        f"Factorio exited unexpectedly (pid={pid}, exit_code={exit_code}) at {detected_at}\n"
+        f"--- last server log lines ---\n{tail}"
+    )
+    logger.error("Factorio exited unexpectedly (pid=%s, exit_code=%s)", pid, exit_code)
+
+
+def _signal(pid: int, sig: int) -> None:
+    try:
+        os.kill(pid, sig)
+    except OSError:
+        pass
+
+
+def _wait_for_exit(pid: int, timeout: float) -> bool:
+    deadline = time.monotonic() + max(timeout, 0)
+    while True:
+        if not _is_process_running(pid):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        time.sleep(_POLL_INTERVAL)
+
+
+def _setting_bool(settings: Dict[str, Any], key: str) -> bool:
+    return str(settings.get(key, "")).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _stop_timeout_seconds() -> float:
+    raw = load_app_settings().get("stop_timeout", "30")
+    try:
+        value = float(raw)
+    except (TypeError, ValueError):
+        return 30.0
+    return value if value > 0 else 30.0
+
+
+def _save_before_stop() -> None:
+    """Ask Factorio to save over RCON and wait for "Saving finished" in the server log.
+
+    Best effort: without RCON configured/connected, the SIGTERM shutdown still runs.
+    """
+    try:
+        service = get_rcon_service()
+        if not service.is_connected():
+            return
+        log_manager = get_log_manager()
+        offset = len(log_manager.read_server_log())
+        service.save_game()
+    except (RconNotConfiguredError, RconConnectionError, RconAuthError, RconTimeoutError, OSError) as exc:
+        logger.info("Skipping RCON save before stop: %s", exc)
+        return
+
+    deadline = time.monotonic() + SAVE_WAIT_SECONDS
+    while time.monotonic() < deadline:
+        if "Saving finished" in log_manager.read_server_log()[offset:]:
+            return
+        time.sleep(0.25)
+    logger.warning("No 'Saving finished' within %ss after RCON /save; stopping anyway", SAVE_WAIT_SECONDS)
 
 
 def is_platform_supported() -> bool:
@@ -505,20 +717,12 @@ def end_install_logging(handler: logging.Handler) -> None:
 
 
 def clear_installation() -> None:
-    pid = _read_pid()
-    if pid is not None and _is_process_running(pid):
-        try:
-            os.kill(pid, signal.SIGTERM)
-        except OSError:
-            pass
-
-        for _ in range(20):
-            if not _is_process_running(pid):
-                break
-            time.sleep(0.1)
-
-    _clear_pid()
-    get_runtime_session().stop()
+    try:
+        FactorioService().stop_server()
+    except RuntimeError as exc:
+        log_error(f"Clear installation could not stop the server: {exc}")
+        _clear_pid()
+        get_runtime_session().stop()
 
     if INSTALL_DIR.exists():
         try:

@@ -4,11 +4,11 @@ This project aims to control and monitor a Factorio server installed and run ins
 
 ## Current Version
 
-**2.6.1**
+**3.1.0**
 
-**Release:** Frontend Polish Preview
+**Release:** Production Hardening
 
-**Status:** Development
+**Status:** Stable
 
 ## Highlights
 
@@ -49,6 +49,21 @@ Environment variables supported:
 - `FACTORIO_SERVER_ARCHIVE`: local archive path inside the container
 - `FACTORIO_SERVER_ARCHIVE_URL`: download URL for the archive
 
+## Container settings
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `FSM_ADMIN_PASSWORD` | _(unset)_ | When set, the web UI requires a login. Without it the UI is open to anyone who can reach port 5000 (the Dashboard shows a warning). |
+| `FSM_ADMIN_USER` | `admin` | Login user name. |
+| `FSM_SECRET_KEY` | _(generated)_ | Session signing key. If unset, one is generated in `data/secret_key` when login is enabled. |
+| `PUID` / `PGID` | `845` | Owner of the volumes. The container fixes their ownership at start and runs the manager and Factorio as this user, never as root. |
+| `FSM_PORT` / `FSM_HOST` | `5000` / `0.0.0.0` | Web UI address. |
+| `FLASK_DEBUG` | _(unset)_ | `1` runs Flask's development server with the debugger. Development only: the debugger can run arbitrary code. |
+
+The manager is served by waitress in a single process. On `docker stop` it saves the game over RCON (when configured), stops Factorio cleanly and then exits. `docker-compose.yml` sets `stop_grace_period: 60s` for that.
+
+Server Settings → Advanced → **Server supervision** turns on starting Factorio together with the manager and restarting it after a crash (up to 3 times in 10 minutes), and sets how long a stop waits before it forces the process down.
+
 ## Project structure
 
 - backend/: Flask application and Docker integration
@@ -60,9 +75,9 @@ Environment variables supported:
 
 1. Install dependencies:
    ```bash
-   pip install -r backend/requirements.txt
+   pip install -r backend/requirements-dev.txt
    ```
-2. Start the application:
+2. Start the application (`FLASK_DEBUG=1` for auto-reload and the debugger):
    ```bash
    python backend/app.py
    ```
@@ -87,6 +102,4 @@ This coverage includes config persistence, save file handling, extraction normal
 
 ## Notes for ZimaOS
 
-The app expects a Docker container named `factorio` by default. You can override it with the environment variable `FACTORIO_CONTAINER_NAME`.
-
-For a real deployment, the container must be created and started before the manager can control it.
+Factorio runs inside the manager's own container; there is no separate `factorio` container to create. Publish 34197/udp for players and keep 27015/tcp (RCON) on the local network only. Set `FSM_ADMIN_PASSWORD` before exposing port 5000.

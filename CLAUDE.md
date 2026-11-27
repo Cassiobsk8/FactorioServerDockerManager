@@ -10,7 +10,7 @@ A Flask web UI that installs, runs and monitors a **Factorio headless server run
 
 ```bash
 uv pip install --python .venv/bin/python -r backend/requirements-dev.txt  # runtime deps + pytest; system python has no ensurepip, use uv
-.venv/bin/python backend/app.py                    # dev server on http://localhost:5000 (debug=True)
+FLASK_DEBUG=1 .venv/bin/python backend/app.py      # dev server on http://localhost:5000 (debugger + reload); without it: waitress
 .venv/bin/python -m pytest                         # full suite (pytest.ini: testpaths=backend/tests, -q)
 .venv/bin/python -m pytest backend/tests/test_rcon.py           # single file
 .venv/bin/python -m pytest backend/tests/test_rcon.py -k auth   # single test or pattern
@@ -26,11 +26,12 @@ The suite is expected to be fully green; no test may touch the real `data/` (pat
 ## Architecture
 
 **Backend (`backend/`)**
-- `app.py` → `create_app()` registers one `register_*_routes(app)` per module in `routes/` (Flask Blueprints). Routes are thin, and the logic lives in `services/`.
+- `app.py` → `create_app()` registers one `register_*_routes(app)` per module in `routes/` (Flask Blueprints). Routes are thin, and the logic lives in `services/`. `main()` (only when run as a script) serves with waitress in **one process** (the RCON client, runtime session and supervisor are in-process singletons), installs the SIGTERM handler that stops Factorio, and starts `supervisor_service` (auto-start, auto-restart on crash). `create_app()` never starts threads, so tests can import the app safely.
+- Auth (`auth_service.py`, `routes/auth_routes.py`) is a `before_request` guard that is on only when `FSM_ADMIN_PASSWORD` is set. Unauthenticated requests get 401 `{"error": "authentication_required"}` (the page `/` redirects to `/login`). Public endpoints are listed in `PUBLIC_ENDPOINTS`. `utils.js` wraps `fetch` to send the browser to `/login` on that 401.
 - `config.py` holds every filesystem path (data/, logs/, factorio/, PID, settings files) plus `DEFAULT_APP_SETTINGS`. Services import these constants at module level, so **tests isolate state with `monkeypatch.setattr(<service_module>, "SAVE_DIR", tmp_path / ...)`** and similar, patching the name inside the service module that uses it.
 - `docker_manager.py` is a legacy facade that re-exports `factorio_service` functions (`ServerManager = FactorioService`). New code should import from `services/` directly.
 - Key services:
-  - `factorio_service.py`: install (download or extract the archive, normalize the layout), start/stop/restart, PID tracking, `server-settings.json` load/save (created from `backend/data/server-settings.example.json`; autosave is always enforced).
+  - `factorio_service.py`: install (download or extract the archive, normalize the layout), start/stop/restart, PID tracking, `server-settings.json` load/save (created from `backend/data/server-settings.example.json`; autosave is always enforced). Status is `not_installed`/`stopped`/`running`/`crashed`: `_is_process_running()` treats zombies and PIDs that are not the `factorio` binary as dead, and a PID file whose process vanished is recorded as a crash (`_last_exit`, `logs/crash.log`). `stop_server()` saves over RCON, sends SIGTERM, waits `stop_timeout` and only then SIGKILLs. Tests that start processes must patch `PID_PATH`, `_process` and `_last_exit`.
   - `startup_builder.py` (`RuntimeStartupBuilder`): builds the Factorio CLI args (`--start-server`, ports, RCON, admin/ban/white lists, server-id). `startup_validation_service.py` checks them before start.
   - `rcon_service.py`: a Source RCON client implemented directly over sockets, used as a module-level singleton through `get_rcon_service()` and `reset_rcon_service()`. Tests reset it in an autouse fixture.
   - `settings_service.py`: app preferences in `data/settings.json` (language, RCON, ports, Factorio account token).

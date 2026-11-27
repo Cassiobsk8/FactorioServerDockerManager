@@ -416,5 +416,22 @@
   "world_builder.terrain.fulgora_islands": "Islas de Fulgora",
   "world_builder.terrain.nauvis_cliff": "Acantilados de Nauvis",
   "world_builder.terrain.gleba_cliff": "Acantilados de Gleba",
-  "world_builder.terrain.fulgora_cliff": "Acantilados de Fulgora"
+  "world_builder.terrain.fulgora_cliff": "Acantilados de Fulgora",
+  "status.state.crashed": "Caído",
+  "status.crash_notice": "Factorio se detuvo inesperadamente (código de salida {code}) a las {time}. Consulta logs/crash.log.",
+  "auth.title": "Iniciar sesión",
+  "auth.username": "Usuario",
+  "auth.password": "Contraseña",
+  "auth.submit": "Iniciar sesión",
+  "auth.invalid": "Usuario o contraseña no válidos.",
+  "auth.too_many_attempts": "Demasiados intentos. Inténtalo de nuevo en unos minutos.",
+  "auth.logout": "Cerrar sesión",
+  "auth.disabled_warning": "La interfaz web no tiene inicio de sesión. Define FSM_ADMIN_PASSWORD en el contenedor para protegerla.",
+  "lifecycle.title": "Supervisión del servidor",
+  "lifecycle.auto_start": "Iniciar el servidor cuando inicie el manager",
+  "lifecycle.auto_restart": "Reiniciar automáticamente tras una caída (hasta 3 veces en 10 minutos)",
+  "lifecycle.stop_timeout": "Segundos de espera para un apagado limpio antes de forzarlo",
+  "lifecycle.save": "Guardar",
+  "lifecycle.saved": "Guardado",
+  "lifecycle.save_failed": "No se pudo guardar"
 }

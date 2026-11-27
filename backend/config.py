@@ -27,6 +27,7 @@ MODS_DIR = BASE_DIR / "data" / "mods"
 BACKUPS_DIR = BASE_DIR / "data" / "backups"
 APP_SETTINGS_PATH = BASE_DIR / "data" / "settings.json"
 PLAYER_DATA_PATH = BASE_DIR / "factorio" / "player-data.json"
+SECRET_KEY_PATH = BASE_DIR / "data" / "secret_key"
 
 DEFAULT_CONFIG: dict[str, str] = {
     "server_name": "factorio",
@@ -46,6 +47,9 @@ DEFAULT_APP_SETTINGS: dict[str, str] = {
     "use_authserver_bans": "false",
     "factorio_username": "",
     "factorio_service_token": "",
+    "auto_start": "false",
+    "auto_restart_on_crash": "false",
+    "stop_timeout": "30",
 }
 
 DEFAULT_INSTALL_ARCHIVE = os.getenv("FACTORIO_SERVER_ARCHIVE", "")

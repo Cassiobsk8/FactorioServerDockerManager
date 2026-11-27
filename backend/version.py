@@ -1,4 +1,4 @@
-APP_VERSION = "3.0.0"
-RELEASE_NAME = "World Builder"
-BUILD_DATE = "2026-07-19"
-STATUS = "Epic World Builder V1"
+APP_VERSION = "3.1.0"
+RELEASE_NAME = "Production Hardening"
+BUILD_DATE = "2026-11-27"
+STATUS = "Stable"

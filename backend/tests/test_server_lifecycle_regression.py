@@ -7,14 +7,20 @@ from pathlib import Path
 import pytest
 
 import backend.docker_manager as docker_manager
-from backend.services import log_manager, runtime_session
+from backend.services import factorio_service, log_manager, runtime_session, save_service
 from backend.services.factorio_service import (
     FactorioService,
     is_server_installed,
     _clear_pid,
     validate_installation,
 )
-from backend.services.save_service import SAVE_DIR, ACTIVE_SAVE_PATH
+
+
+@pytest.fixture(autouse=True)
+def _isolate_runtime_files(tmp_path, monkeypatch):
+    """Keep the real data/config/active_save.json and backend/server.pid untouched."""
+    monkeypatch.setattr(save_service, "ACTIVE_SAVE_PATH", tmp_path / "config" / "active_save.json")
+    monkeypatch.setattr(factorio_service, "PID_PATH", tmp_path / "server.pid")
 
 
 def _prepare_active_save(tmp_path: Path) -> Path:
@@ -22,8 +28,8 @@ def _prepare_active_save(tmp_path: Path) -> Path:
     save_dir.mkdir(parents=True, exist_ok=True)
     active_save = save_dir / "MundoTeste.zip"
     active_save.write_text("x", encoding="utf-8")
-    ACTIVE_SAVE_PATH.parent.mkdir(parents=True, exist_ok=True)
-    ACTIVE_SAVE_PATH.write_text(
+    save_service.ACTIVE_SAVE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    save_service.ACTIVE_SAVE_PATH.write_text(
         json.dumps({"active_save": "MundoTeste.zip"}), encoding="utf-8"
     )
     return active_save

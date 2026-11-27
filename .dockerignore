@@ -8,3 +8,8 @@ __pycache__/
 logs/
 data/
 *.log
+.venv/
+.claude/
+factorio/
+backend/server.pid
+backend/tests/

@@ -1,8 +1,28 @@
 # Changelog
 
-## Unreleased
+## 3.1.0 - Production Hardening
+
+Status: Stable (2026-11-27)
+
+### Security
+
+- O container não roda mais o servidor de desenvolvimento do Flask com `debug=True` (o debugger do Werkzeug permitia executar código remotamente). O app agora é servido por waitress, e o modo debug só liga com `FLASK_DEBUG=1`.
+- Login opcional na interface web: defina `FSM_ADMIN_PASSWORD` (e `FSM_ADMIN_USER`, padrão `admin`). Sem senha, o Dashboard mostra um aviso. As rotas respondem 401 sem sessão, exceto `/login` e `/health`, e há limite de tentativas, cookie `SameSite=Lax` e rejeição de POST de outra origem.
+- O container roda o manager e o Factorio como usuário não root (`PUID`/`PGID`, padrão 845) e corrige o dono dos volumes antigos ao iniciar.
+
+### Added
+
+- Detecção de queda: se o Factorio sai sozinho, o status vira `crashed`, o Dashboard mostra o código de saída e o `logs/crash.log` recebe as últimas linhas do log do servidor.
+- Server Settings → Advanced → **Server supervision**: iniciar o Factorio junto com o manager e reiniciar após uma queda (até 3 vezes em 10 minutos). API em `/api/server-lifecycle`.
+- `docker stop` salva e para o Factorio antes de encerrar o container (`stop_grace_period: 60s` no compose).
+- Imagem Docker com `tini` como PID 1, `HEALTHCHECK` em `/health` e `.dockerignore` ampliado.
 
 ### Fixed
+
+- Um processo zumbi era contado como "running": se o Factorio caía, o painel continuava "Rodando" para sempre. O status agora usa `Popen.poll()` e `/proc/<pid>/stat`.
+- Depois de reiniciar o container, um `server.pid` antigo podia apontar para outro processo com o mesmo PID e o servidor aparecia como rodando. Agora o PID só conta se for o binário `factorio`, e PIDs antigos são limpos no boot.
+- `stop` esperava só 2 s e apagava o PID com o Factorio ainda salvando. Agora ele salva via RCON quando conectado, envia SIGTERM, espera até o tempo configurado (padrão 30 s) e só então usa SIGKILL.
+- Testes de ciclo de vida gravavam no `data/config/active_save.json` e no `backend/server.pid` reais.
 
 - Criar mundo pela aba Saves (`create_save`) usava um caminho fixo do binário e o `write-data` padrão, falhando com o servidor rodando. Agora usa `INSTALL_DIR` e o mesmo `write-data` isolado do World Builder (H5).
 - Testes: suíte 100% verde (asserts desatualizados do World Builder corrigidos, corrida no teste de log do start removida); `test_rcon_integration.py` não apaga mais o `data/settings.json` real.

@@ -1,5 +1,36 @@
 # Roadmap
 
+Path to 4.0 ("Production Ready"):
+
+| Version | Focus | Status |
+| --- | --- | --- |
+| 3.1.0 | Production hardening: waitress, crash detection, graceful stop, auto-start/restart, optional login, non-root container | COMPLETED |
+| 3.2.0 | Backups: manual and scheduled, retention, restore | IN PROGRESS |
+| 3.3.0 | Mod Manager with Mod Portal integration (uses the Factorio account token, H6) | Planned |
+| 3.4.0 | Factorio updates from the UI, explicit "restart required" notice (H8) | Planned |
+| 4.0.0 | Release: README, docs, ZimaOS app packaging | Planned |
+
+Out of scope for 4.0: Multi-Server, standalone `map-settings.json` editor.
+
+---
+
+## Version 3.1
+
+Status: Production Hardening COMPLETED
+
+Focus:
+
+- Fully green test suite; tests no longer touch the real `data/` files
+- `create_save` uses `INSTALL_DIR` and isolated write-data (H5)
+- waitress instead of the Flask debug server; debugger only with `FLASK_DEBUG=1`
+- Crash detection (`crashed` status, crash log), zombie and reused-PID handling
+- Graceful stop: RCON save, SIGTERM, configurable timeout, SIGKILL fallback; same on `docker stop`
+- Server supervision: auto-start with the manager, auto-restart on crash
+- Optional login (`FSM_ADMIN_PASSWORD`)
+- Container: non-root (`PUID`/`PGID`), tini, healthcheck
+
+---
+
 ## Version 3.0
 
 Status: World Builder V1 COMPLETED

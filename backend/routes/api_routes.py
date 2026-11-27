@@ -57,6 +57,7 @@ def api_status():
     return jsonify(
         {
             "status": factorio_service.get_status(),
+            "last_exit": factorio_service.get_last_exit(),
             "runtime_state": runtime_state,
             "runtime_session": runtime_session.to_dict(),
             "factorio_account": factorio_services,
@@ -116,6 +117,46 @@ def api_restart():
     except Exception as exc:
         logger.exception("API restart failed")
         return jsonify({"error": str(exc)}), 500
+
+
+_LIFECYCLE_BOOL_KEYS = ("auto_start", "auto_restart_on_crash")
+STOP_TIMEOUT_RANGE = (5, 600)
+
+
+def _lifecycle_payload(settings: dict) -> dict:
+    payload = {key: str(settings.get(key, "false")).lower() == "true" for key in _LIFECYCLE_BOOL_KEYS}
+    try:
+        payload["stop_timeout"] = int(float(settings.get("stop_timeout", 30)))
+    except (TypeError, ValueError):
+        payload["stop_timeout"] = 30
+    return payload
+
+
+@api_bp.route("/api/server-lifecycle", methods=["GET"])
+def api_server_lifecycle_get():
+    return jsonify(_lifecycle_payload(load_app_settings()))
+
+
+@api_bp.route("/api/server-lifecycle", methods=["POST"])
+def api_server_lifecycle_post():
+    data = request.get_json(silent=True) or {}
+    values: dict[str, str] = {}
+    for key in _LIFECYCLE_BOOL_KEYS:
+        if key in data:
+            if not isinstance(data[key], bool):
+                return jsonify({"error": f"{key} must be a boolean"}), 400
+            values[key] = "true" if data[key] else "false"
+    if "stop_timeout" in data:
+        try:
+            timeout = int(data["stop_timeout"])
+        except (TypeError, ValueError):
+            return jsonify({"error": "stop_timeout must be an integer"}), 400
+        low, high = STOP_TIMEOUT_RANGE
+        if not low <= timeout <= high:
+            return jsonify({"error": f"stop_timeout must be between {low} and {high}"}), 400
+        values["stop_timeout"] = str(timeout)
+    updated = save_app_settings(values) if values else load_app_settings()
+    return jsonify(_lifecycle_payload(updated))
 
 
 @api_bp.route("/api/validate-startup", methods=["POST"])

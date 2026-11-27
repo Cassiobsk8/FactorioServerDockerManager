@@ -416,5 +416,22 @@
   "world_builder.terrain.fulgora_islands": "Fulgora Islands",
   "world_builder.terrain.nauvis_cliff": "Nauvis Cliffs",
   "world_builder.terrain.gleba_cliff": "Gleba Cliffs",
-  "world_builder.terrain.fulgora_cliff": "Fulgora Cliffs"
+  "world_builder.terrain.fulgora_cliff": "Fulgora Cliffs",
+  "status.state.crashed": "Crashed",
+  "status.crash_notice": "Factorio stopped unexpectedly (exit code {code}) at {time}. See logs/crash.log.",
+  "auth.title": "Sign in",
+  "auth.username": "Username",
+  "auth.password": "Password",
+  "auth.submit": "Sign in",
+  "auth.invalid": "Invalid username or password.",
+  "auth.too_many_attempts": "Too many attempts. Try again in a few minutes.",
+  "auth.logout": "Sign out",
+  "auth.disabled_warning": "The web UI has no login. Set FSM_ADMIN_PASSWORD on the container to protect it.",
+  "lifecycle.title": "Server supervision",
+  "lifecycle.auto_start": "Start the server when the manager starts",
+  "lifecycle.auto_restart": "Restart automatically after a crash (up to 3 times in 10 minutes)",
+  "lifecycle.stop_timeout": "Seconds to wait for a clean shutdown before forcing it",
+  "lifecycle.save": "Save",
+  "lifecycle.saved": "Saved",
+  "lifecycle.save_failed": "Could not save"
 }

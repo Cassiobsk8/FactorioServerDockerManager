@@ -34,6 +34,7 @@
                 'running': 'status.state.running',
                 'online': 'status.state.running',
                 'stopped': 'status.state.stopped',
+                'crashed': 'status.state.crashed',
                 'offline': 'status.state.stopped',
                 'starting': 'status.state.starting',
                 'stopping': 'status.state.stopping',
@@ -78,6 +79,7 @@
                     statusDot.className = `status-dot ${isOnline ? 'status-dot-online' : 'status-dot-offline'}`;
                 }
                 installStatus.textContent = formatInstallStatus(data.install_status) || installStatus.textContent;
+                renderCrashNotice(rawStatus, data.last_exit);
 
                 const runtime = data.runtime_state || {};
                 const hasPending = Boolean(runtime.has_pending);
@@ -220,6 +222,21 @@
             if (modifiedEl) modifiedEl.textContent = formatDate(activeSave.modified);
         }
 
+        function renderCrashNotice(status, lastExit) {
+            const notice = document.getElementById('server-crash-notice');
+            if (!notice) return;
+            if (status !== 'crashed' || !lastExit) {
+                notice.style.display = 'none';
+                notice.textContent = '';
+                return;
+            }
+            const code = lastExit.exit_code === null || lastExit.exit_code === undefined ? '?' : lastExit.exit_code;
+            notice.textContent = t('status.crash_notice')
+                .replace('{code}', String(code))
+                .replace('{time}', lastExit.detected_at ? new Date(lastExit.detected_at).toLocaleString() : '--');
+            notice.style.display = '';
+        }
+
         function renderHeroActions() {
             const serverStatusEl = document.getElementById('server-status');
             const status = serverStatusEl?.dataset.rawStatus || '';
@@ -243,11 +260,12 @@
             const stopForm = document.getElementById('action-stop');
 
             if (installForm) installForm.classList.toggle('visible', status === 'not_installed');
-            if (startForm) startForm.classList.toggle('visible', status === 'stopped');
+            const canStart = status === 'stopped' || status === 'crashed';
+            if (startForm) startForm.classList.toggle('visible', canStart);
             if (restartForm) restartForm.classList.toggle('visible', status === 'running');
             if (stopForm) stopForm.classList.toggle('visible', status === 'running');
 
-            updateCommandButton(status === 'stopped' || status === 'not_installed');
+            updateCommandButton(canStart || status === 'not_installed');
         }
 
         function updateCommandButton(visible) {

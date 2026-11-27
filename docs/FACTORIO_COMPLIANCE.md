@@ -44,7 +44,7 @@
 
 | Item | Estado | Observações |
 | --- | --- | --- |
-| Processo / PID | Parcialmente compatível | `factorio_service.py` usa `subprocess.Popen` + `server.pid`. Factorio roda como processo filho; status `running`/`stopped` derivado de `os.kill(pid,0)`. OK para headless. Diverge de containerização (patch via `docker`), mas aceitável no modelo atual. |
+| Processo / PID | Compatível (3.1) | `factorio_service.py` usa `subprocess.Popen` + `server.pid`. Status `running`/`stopped`/`crashed`: `Popen.poll()` para o filho atual e, para PIDs herdados, `waitpid(WNOHANG)` + estado em `/proc/<pid>/stat` (zumbi = morto) + argv0 `factorio` (PID reaproveitado após restart do container = morto). Saída inesperada vira `crashed` com registro em `logs/crash.log`. No container, `tini` é o PID 1. |
 
 ### 2. Startup
 
@@ -56,7 +56,7 @@
 
 | Item | Estado | Estado |
 | --- | --- | --- |
-| Parada do servidor | Compatível | `stop_server()` envia `SIGTERM` e aguarda até 2s (`for _ in range(20): sleep 0.1`). Equivale ao encerramento gracioso do headless. **Hot reload:** não aplicável. |
+| Parada do servidor | Compatível (3.1) | `stop_server()` pede `/save` via RCON quando conectado (aguarda `Saving finished` no log, até 15 s), envia `SIGTERM`, aguarda `stop_timeout` (padrão 30 s, configurável) e só então `SIGKILL`. O PID só é limpo quando o processo termina. `docker stop` (SIGTERM no manager) executa o mesmo fluxo antes de sair. **Hot reload:** não aplicável. |
 
 ### 4. Restart
 

@@ -1,0 +1,64 @@
+/* Login page (login.html only) and the sidebar logout control. */
+
+.login-body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-lg);
+}
+
+.login-card {
+    width: 100%;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.login-brand h1 {
+    margin: 0;
+    font-size: 1.4rem;
+}
+
+.login-brand p {
+    margin: 0;
+    color: var(--text-muted);
+}
+
+.login-logo {
+    width: 48px;
+    height: 48px;
+}
+
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.login-form label {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.login-error {
+    margin: 0;
+    color: var(--color-danger-light);
+    font-size: 0.9rem;
+}
+
+.sidebar-logout {
+    margin-top: var(--spacing-md);
+}
+
+.sidebar-logout button {
+    width: 100%;
+}

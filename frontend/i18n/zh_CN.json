@@ -416,5 +416,22 @@
   "world_builder.terrain.fulgora_islands": "Fulgora 岛屿",
   "world_builder.terrain.nauvis_cliff": "Nauvis 悬崖",
   "world_builder.terrain.gleba_cliff": "Gleba 悬崖",
-  "world_builder.terrain.fulgora_cliff": "Fulgora 悬崖"
+  "world_builder.terrain.fulgora_cliff": "Fulgora 悬崖",
+  "status.state.crashed": "已崩溃",
+  "status.crash_notice": "Factorio 于 {time} 意外停止（退出码 {code}）。请查看 logs/crash.log。",
+  "auth.title": "登录",
+  "auth.username": "用户名",
+  "auth.password": "密码",
+  "auth.submit": "登录",
+  "auth.invalid": "用户名或密码无效。",
+  "auth.too_many_attempts": "尝试次数过多，请几分钟后再试。",
+  "auth.logout": "退出登录",
+  "auth.disabled_warning": "网页界面未启用登录。请在容器上设置 FSM_ADMIN_PASSWORD 以保护它。",
+  "lifecycle.title": "服务器监管",
+  "lifecycle.auto_start": "管理器启动时启动服务器",
+  "lifecycle.auto_restart": "崩溃后自动重启（10 分钟内最多 3 次）",
+  "lifecycle.stop_timeout": "强制停止前等待正常关闭的秒数",
+  "lifecycle.save": "保存",
+  "lifecycle.saved": "已保存",
+  "lifecycle.save_failed": "无法保存"
 }

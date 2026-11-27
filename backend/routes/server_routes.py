@@ -93,6 +93,7 @@ def status():
     return jsonify(
         {
             "status": factorio_service.get_status(),
+            "last_exit": factorio_service.get_last_exit(),
             "install_status": (
                 "installing"
                 if install_progress.get("status") == "progress"

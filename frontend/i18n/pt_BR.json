@@ -416,5 +416,22 @@
   "world_builder.terrain.fulgora_islands": "Ilhas de Fulgora",
   "world_builder.terrain.nauvis_cliff": "Penhascos de Nauvis",
   "world_builder.terrain.gleba_cliff": "Penhascos da Gleba",
-  "world_builder.terrain.fulgora_cliff": "Penhascos de Fulgora"
+  "world_builder.terrain.fulgora_cliff": "Penhascos de Fulgora",
+  "status.state.crashed": "Caiu",
+  "status.crash_notice": "O Factorio parou inesperadamente (código de saída {code}) em {time}. Veja logs/crash.log.",
+  "auth.title": "Entrar",
+  "auth.username": "Usuário",
+  "auth.password": "Senha",
+  "auth.submit": "Entrar",
+  "auth.invalid": "Usuário ou senha inválidos.",
+  "auth.too_many_attempts": "Muitas tentativas. Tente de novo em alguns minutos.",
+  "auth.logout": "Sair",
+  "auth.disabled_warning": "A interface web não tem login. Defina FSM_ADMIN_PASSWORD no container para protegê-la.",
+  "lifecycle.title": "Supervisão do servidor",
+  "lifecycle.auto_start": "Iniciar o servidor quando o manager iniciar",
+  "lifecycle.auto_restart": "Reiniciar automaticamente após uma queda (até 3 vezes em 10 minutos)",
+  "lifecycle.stop_timeout": "Segundos de espera por um desligamento limpo antes de forçar",
+  "lifecycle.save": "Salvar",
+  "lifecycle.saved": "Salvo",
+  "lifecycle.save_failed": "Não foi possível salvar"
 }

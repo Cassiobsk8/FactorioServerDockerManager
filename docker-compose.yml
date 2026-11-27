@@ -15,6 +15,14 @@ services:
       - factorio_install:/app/factorio
     environment:
       - PYTHONUNBUFFERED=1
+      # Owner of the volumes inside the container.
+      - PUID=845
+      - PGID=845
+      # Set a password to require login on the web UI (user defaults to "admin").
+      # - FSM_ADMIN_USER=admin
+      # - FSM_ADMIN_PASSWORD=change-me
+    # Time for the manager to save and stop Factorio on `docker stop`.
+    stop_grace_period: 60s
     restart: unless-stopped
 
 volumes:
