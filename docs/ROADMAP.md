@@ -6,11 +6,25 @@ Path to 4.0 ("Production Ready"):
 | --- | --- | --- |
 | 3.1.0 | Production hardening: waitress, crash detection, graceful stop, auto-start/restart, optional login, non-root container | COMPLETED |
 | 3.2.0 | Backups: manual and scheduled, retention, restore | COMPLETED |
-| 3.3.0 | Mod Manager with Mod Portal integration (uses the Factorio account token, H6) | IN PROGRESS |
-| 3.4.0 | Factorio updates from the UI, explicit "restart required" notice (H8) | Planned |
+| 3.3.0 | Mod Manager tab with Mod Portal browser (uses the Factorio account token, H6) | COMPLETED |
+| 3.4.0 | Factorio updates from the UI, explicit "restart required" notice (H8) | IN PROGRESS |
 | 4.0.0 | Release: README, docs, ZimaOS app packaging | Planned |
 
 Out of scope for 4.0: Multi-Server, standalone `map-settings.json` editor.
+
+---
+
+## Version 3.3
+
+Status: Mod Manager COMPLETED
+
+Focus:
+
+- New **Mods** tab: built-in content toggles, installed mods (enable/disable, remove, upload, updates)
+- Mod Portal browser: most downloaded, trending, newest, recently updated, search, details
+- Installs from the portal with SHA-1 check and required dependencies, using the Factorio account (H6)
+- Installing by the title shown on the site resolves the internal mod name
+- Upload limit raised to 1 GB
 
 ---
 

@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/rcon.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/world_builder.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/mods.css') }}" />
     <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}" />
 </head>
 
@@ -36,6 +37,7 @@
                 <button class="tab-button active" data-tab="dashboard" data-i18n="menu.dashboard">Dashboard</button>
                 <button class="tab-button" data-tab="saves" data-i18n="menu.saves">Saves</button>
                 <button class="tab-button" data-tab="world-builder" data-i18n="menu.world_builder">World Builder</button>
+                <button class="tab-button" data-tab="mods" data-i18n="menu.mods">Mods</button>
                 <button class="tab-button" data-tab="console" data-i18n="menu.console">Console</button>
                 <button class="tab-button" data-tab="server-settings" data-i18n="menu.server_settings">Server Settings</button>
                 <button class="tab-button" data-tab="about" data-i18n="menu.about">About</button>
@@ -694,6 +696,80 @@
                 </div>
             </div>
 
+            <div class="tab-panel" id="mods-panel">
+                <div class="mods-layout">
+                    <section class="panel card config-card mods-installed-card" id="mods-card">
+                        <div class="panel-header">
+                            <h2 data-i18n="mods.title">Mods</h2>
+                            <span class="badge" id="mods-count">0</span>
+                        </div>
+                        <p class="mods-message" id="mods-message" role="status" hidden></p>
+
+                        <h3 class="mods-subtitle" data-i18n="mods.builtin_title">Built-in content</h3>
+                        <div class="mods-builtin" id="mods-builtin"></div>
+
+                        <h3 class="mods-subtitle" data-i18n="mods.installed_title">Installed mods</h3>
+                        <p class="mods-empty" id="mods-empty" data-i18n="mods.empty" hidden>No mods installed.</p>
+                        <div class="saves-table-wrapper mods-table-wrapper">
+                            <table class="saves-table mods-table" id="mods-table" hidden>
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="mods.table.enabled">On</th>
+                                        <th data-i18n="mods.table.name">Mod</th>
+                                        <th data-i18n="mods.table.version">Version</th>
+                                        <th data-i18n="mods.table.actions">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="mods-list"></tbody>
+                            </table>
+                        </div>
+                        <div class="mods-toolbar">
+                            <button type="button" class="text-button" id="mods-check-updates" data-i18n="mods.check_updates">Check for updates</button>
+                        </div>
+
+
+                        <h3 class="mods-subtitle" data-i18n="mods.upload_title">Upload a mod (.zip)</h3>
+                        <form id="mods-upload-form" class="mods-inline-form">
+                            <input type="file" id="mods-upload-file" accept=".zip" required />
+                            <button type="submit" data-i18n="mods.upload">Upload</button>
+                        </form>
+                        <p class="mods-hint" data-i18n="mods.restart_hint">Factorio loads mods only at startup: changes apply after a restart.</p>
+                    </section>
+
+                    <section class="panel card config-card mods-browse-card" id="mods-browse-card">
+                        <div class="saves-toolbar">
+                            <div class="saves-toolbar-left">
+                                <div class="saves-toolbar-title">
+                                    <h2 data-i18n="mods.browse.title">Mod Portal</h2>
+                                    <span class="saves-count" id="mods-browse-total"></span>
+                                </div>
+                                <p class="saves-description" id="mods-browse-version"></p>
+                            </div>
+                            <div class="saves-toolbar-right">
+                                <input type="search" class="saves-search" id="mods-browse-search" data-i18n-placeholder="mods.browse.search_placeholder" placeholder="Search by name, title or author" />
+                                <button type="button" class="text-button" id="mods-browse-refresh" data-i18n="mods.browse.refresh">Refresh catalogue</button>
+                            </div>
+                        </div>
+                        <div class="mods-browse-sorts" role="tablist" id="mods-browse-sorts">
+                            <button type="button" class="mods-sort-button active" data-sort="downloads" data-i18n="mods.sort.downloads">Most downloaded</button>
+                            <button type="button" class="mods-sort-button" data-sort="trending" data-i18n="mods.sort.trending">Trending</button>
+                            <button type="button" class="mods-sort-button" data-sort="newest" data-i18n="mods.sort.newest">Newest</button>
+                            <button type="button" class="mods-sort-button" data-sort="updated" data-i18n="mods.sort.updated">Recently updated</button>
+                        </div>
+                        <p class="mods-hint" id="mods-browse-account-hint" data-i18n="mods.account_required" hidden>Set up the Factorio Account in Server Settings to download from the Mod Portal.</p>
+                        <p class="mods-message" id="mods-browse-message" role="status" hidden></p>
+                        <div class="mods-browse-body">
+                            <ul class="mods-browse-list" id="mods-browse-list"></ul>
+                            <aside class="mods-browse-details" id="mods-browse-details" hidden></aside>
+                        </div>
+                        <div class="mods-browse-pager">
+                            <button type="button" class="text-button" id="mods-browse-prev" data-i18n="mods.browse.prev">Previous</button>
+                            <span id="mods-browse-page"></span>
+                            <button type="button" class="text-button" id="mods-browse-next" data-i18n="mods.browse.next">Next</button>
+                        </div>
+                    </section>
+                </div>
+            </div>
             <div class="tab-panel" id="console-panel">
                 <div class="panel-grid console-grid">
                     <section class="panel card console-card">
@@ -940,6 +1016,8 @@
     <script src="{{ url_for('static', filename='js/access_control.js') }}"></script>
     <script src="{{ url_for('static', filename='js/server_lifecycle.js') }}"></script>
     <script src="{{ url_for('static', filename='js/backups.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/mods.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/mods_browse.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 

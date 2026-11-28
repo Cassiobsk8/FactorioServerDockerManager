@@ -12,7 +12,7 @@ stable so that future modules can be slotted into predictable locations.
 
 ## Application
 
-The five primary navigation areas, accessible from the sidebar tabs.
+The primary navigation areas, accessible from the sidebar tabs. **Mods** was added in 3.3.0 as its own area (it outgrew a Server Settings module once it gained the Mod Portal browser).
 
 ### Dashboard
 
@@ -39,6 +39,14 @@ All world/save lifecycle operations:
 - Select active save
 - Rename, download and delete saves
 - Backups: back up now, list, download, restore, delete
+
+### Mods
+
+**Responsibility:** Mod management and the Mod Portal.
+
+- Built-in content toggles (Space Age, Quality, Elevated Rails)
+- Installed mods: enable/disable, remove, upload `.zip`, check and apply updates
+- Mod Portal browser: most downloaded, trending, newest, recently updated, search, details, install
 
 ### Console
 

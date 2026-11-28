@@ -1,0 +1,217 @@
+/* Mods tab: installed mods and the Mod Portal browser. */
+
+
+.mods-subtitle {
+    margin: var(--spacing-sm) 0 0;
+    font-size: 0.95rem;
+}
+
+.mods-builtin {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.mods-table-wrapper {
+    max-height: 360px;
+    overflow-y: auto;
+}
+
+.mods-inline-form {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.mods-inline-form input {
+    flex: 1;
+    min-width: 200px;
+}
+
+.mods-toolbar {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.mods-message,
+.mods-hint,
+.mods-empty {
+    margin: 0;
+    font-size: var(--font-sm);
+    color: var(--subtext);
+}
+
+.mods-message.is-error {
+    color: var(--color-danger-light);
+}
+
+.mods-layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+}
+
+.mods-installed-card,
+.mods-browse-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.mods-browse-sorts {
+    display: flex;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+}
+
+.mods-sort-button {
+    background: transparent;
+    border: 1px solid var(--badge-muted-border);
+    color: var(--subtext);
+}
+
+.mods-sort-button.active {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: #fff;
+}
+
+.mods-browse-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-md);
+}
+
+.mods-browse-body:has(.mods-browse-details:not([hidden])) {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.mods-browse-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.mods-browse-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--spacing-md);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border: 1px solid var(--badge-muted-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: background var(--transition-fast);
+}
+
+.mods-browse-item:hover,
+.mods-browse-item:focus-visible {
+    background: var(--badge-muted-bg);
+}
+
+.mods-browse-main {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    min-width: 0;
+}
+
+.mods-browse-title {
+    font-weight: 600;
+}
+
+.mods-browse-meta {
+    margin: 0;
+    font-size: var(--font-sm);
+    color: var(--subtext);
+}
+
+.mods-browse-summary {
+    font-size: var(--font-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mods-browse-actions,
+.mods-browse-details-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.mods-browse-empty {
+    color: var(--subtext);
+}
+
+.mods-browse-details {
+    border: 1px solid var(--badge-muted-border);
+    border-radius: var(--radius-sm);
+    padding: var(--spacing-md);
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    align-self: start;
+    position: sticky;
+    top: 0;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.mods-browse-details-header {
+    display: flex;
+    gap: var(--spacing-md);
+    align-items: flex-start;
+}
+
+.mods-browse-details-header h3 {
+    margin: 0;
+}
+
+.mods-browse-close {
+    margin-left: auto;
+}
+
+.mods-browse-thumb {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+}
+
+.mods-browse-details h4 {
+    margin: var(--spacing-sm) 0 0;
+    font-size: 0.9rem;
+}
+
+.mods-browse-deps {
+    margin: 0;
+    padding-left: var(--spacing-md);
+    font-size: var(--font-sm);
+}
+
+.mods-browse-description {
+    margin: 0;
+    white-space: pre-wrap;
+    font-size: var(--font-sm);
+    color: var(--subtext);
+}
+
+.mods-browse-pager {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+@media (max-width: 900px) {
+    .mods-browse-body:has(.mods-browse-details:not([hidden])) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -29,6 +29,10 @@
                 if (button.dataset.tab === 'console') {
                     fetchRconStatusOnce();
                 }
+                if (button.dataset.tab === 'mods') {
+                    if (typeof window.loadMods === 'function') window.loadMods();
+                    if (typeof window.initModBrowser === 'function') window.initModBrowser();
+                }
                 if (button.dataset.tab === 'world-builder') {
                     if (typeof loadWorldBuilderOptions === 'function') {
                         loadWorldBuilderOptions();

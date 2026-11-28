@@ -113,7 +113,7 @@
 
 | Item | Estado | Observações |
 | --- | --- | --- |
-| Credenciais | Parcialmente compatível | `factorio_services_service.py` persiste `factorio_username`/`factorio_service_token` (player-data.json `service-username`/`service-token`). **Divergência:** o token NÃO é passado ao `--start-server` nem usado para autenticação de upload/mods. Atualmente é apenas "storage" — não há uso real pela linha de comando do Factorio. |
+| Credenciais | Compatível (3.3.0) | `factorio_services_service.py` persiste `factorio_username`/`factorio_service_token` (player-data.json `service-username`/`service-token`). Usados pelo Mod Manager (`mod_service.py`) para downloads do Mod Portal; um 403 ou redirecionamento para `/login` vira erro de conta na UI. |
 
 ### 12. Runtime Startup Builder
 
@@ -162,7 +162,7 @@
 | H3 | **Alta** ✅ RESOLVIDO (2.8.7) | Startup Validation | RCON obrigatório como erro bloqueante diverge do Factorio (RCON opcional). | `validate_startup()` separa `errors` de `warnings`; `_validate_rcon_password` removido e substituído por `_warn_rcon_password` (warning, nunca bloqueia). Frontend exibe aviso amigável inline (`#startup-warning`, sem `alert()`). Testes de regressão atualizados/adicionados. |
 | H4 | **Média** ✅ RESOLVIDO (2.8.7) | Versionamento | `version.py` (2.8.0) ≠ CHANGELOG (2.8.1) ≠ Épico (2.8.7). | `backend/version.py` agora em **2.8.7** ("Official Log Routing"), alinhado ao épico. CHANGELOG continua registrando os marcos 2.8.1; a versão do app reflete o release corrente. |
 | H5 | **Média** ✅ RESOLVIDO (3.0.1) | Criação de mundos | `create_save` usa caminho fixo relativo do binário, não `INSTALL_DIR`. | `create_save` usa `INSTALL_DIR / "bin/x64/factorio"` de `config.py` e roda com `write-data` isolado (`-c <tmp>/config.ini`, mesmo helper do World Builder) sob `_FACTORIO_RUN_LOCK`, sem disputar o `.lock` do servidor rodando. |
-| H6 | **Média** | Factorio Account | Token armazenado mas não usado na CLI (`--start-server`/auth). | Integrar credenciais ao `player-data.json` e usar em autenticação real ou documentar como "armazenamento". |
+| H6 | **Média** ✅ RESOLVIDO (3.3.0) | Factorio Account | Token armazenado mas não usado na CLI (`--start-server`/auth). | O usuário e o token são usados pelo Mod Manager para baixar do Mod Portal (`https://mods.factorio.com/download/...?username=&token=`), que é o uso oficial do `service-token` num servidor headless. A CLI do servidor não recebe credenciais. |
 | H7 | **Baixa** ✅ RESOLVIDO (2.8.7) | Logs | Redirecionamento stdout/stderr em vez de `--console-log` oficial. | Servidor iniciado com `--console-log=<logs/server.log>`; `LogManager` centraliza todos os logs; `start_server()` não redireciona stdout/stderr. Migração automática de instalações existentes preserva logs antigos. Testes de `LogManager` cobrem criação, leitura, append, rotação e compatibilidade. |
 | H8 | **Baixa** | Access Control / Server Settings | Badge `pending` não informa explicitamente que requer restart. | Tornar o aviso de "requer restart" mais explícito na UI. |
 | HF-RUNTIME-01 | **Alta** ✅ RESOLVIDO (2.8.7) | Uptime | Uptime calculado a partir de `/proc/<pid>/stat` pode refletir sessão anterior após restart/reinstall. | `RuntimeSession` (`backend/services/runtime_session.py`) registra `started_at` em UTC no start; `metrics_service.py` usa `session.get_uptime()` para calcular `current_time - started_at`. Reset no stop/restart/reinstall. Testes de regressão adicionados. |
@@ -207,6 +207,19 @@ Validado contra Factorio 2.0.77 headless (com Space Age) usando o binário real.
 | Unidades da UI | ✅ Corrigido | Evolução: tempo ×1e-7, destruição ×1e-5, poluição ×1e-7. Cooldown de expansão: minutos ×3600 ticks. "Escala" (terrain, umidade, tipo de terreno) é o inverso de `frequency`, como no GUI oficial. |
 | Teste com binário real | ✅ | `FSM_FACTORIO_INTEGRATION=1 pytest backend/tests/test_world_builder_binary_integration.py` (inclui geração com `factorio/.lock` travado). |
 | Continuidade de penhascos | ⚠️ Não verificado | Enviada como `size` do control `*_cliff`. O preview não renderiza penhascos, então o mapeamento não foi confirmado empiricamente. |
+
+---
+
+### 21. Mods (3.3.0)
+
+| Item | Estado | Observações |
+| --- | --- | --- |
+| Diretório de mods | ✅ Compatível | `<install>/mods`, o padrão do headless (o mesmo que o World Builder passa em `--mod-directory`). |
+| `mod-list.json` | ✅ Compatível | Formato oficial `{"mods": [{"name", "enabled"}]}`. Sem o arquivo, todos os mods presentes contam como ligados, como o Factorio faz. `base` é sempre gravado como ligado. |
+| Conteúdo embutido | ✅ Compatível | `elevated-rails`, `quality` e `space-age` (em `<install>/data`) podem ser ligados/desligados, nunca removidos. |
+| Mod Portal | ✅ Compatível | `GET /api/mods/<name>/full`; release escolhida pela `info_json.factorio_version` igual ao major.minor instalado; download em `/download/...` com `username`/`token`; SHA-1 conferido. Dependências obrigatórias (sem prefixo ou `~`) instaladas; `?`/`(?)` ignoradas; `!` vira aviso. |
+| Catálogo | ✅ Compatível | `GET /api/mods?page_size=max&version=<major.minor>&hide_deprecated=true` em cache por 6 h (`data/cache/`). O `sort` da API só aceita `name`/`created_at`/`updated_at`, e não há busca por texto, então ordenação por downloads/score e a busca são locais. Títulos são resolvidos para o nome interno antes de instalar. |
+| Aplicação | ✅ Compatível | O Factorio só lê mods no início: com o servidor rodando, toda mudança marca `mods` como pendente de restart. |
 
 ---
 
@@ -259,5 +272,5 @@ Toda geração de preview e save é realizada pelo executável oficial; não há
 próprios no backend.
 
 Divergências pendentes de baixo/médio risco:
-H6 (Factorio Account token não usado na CLI) e H8 (badge `pending` menos explícito sobre
-restart). H1, H2, H3, H4, H5, H7 e HF-RUNTIME-01 foram resolvidos.
+H8 (badge `pending` menos explícito sobre
+restart). H1, H2, H3, H4, H5, H6, H7 e HF-RUNTIME-01 foram resolvidos.

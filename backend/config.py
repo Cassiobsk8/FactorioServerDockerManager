@@ -23,11 +23,13 @@ INSTALL_LOG_PATH = LOG_DIR / INSTALL_LOG_NAME
 SERVER_LOG_PATH = LOG_DIR / SERVER_LOG_NAME
 CRASH_LOG_PATH = LOG_DIR / CRASH_LOG_NAME
 RUNTIME_LOG_PATH = LOG_DIR / RUNTIME_LOG_NAME
-MODS_DIR = BASE_DIR / "data" / "mods"
+# Factorio reads mods from <install>/mods (mod_service and the World Builder use it).
+MODS_DIR = INSTALL_DIR / "mods"
 BACKUPS_DIR = BASE_DIR / "data" / "backups"
 APP_SETTINGS_PATH = BASE_DIR / "data" / "settings.json"
 PLAYER_DATA_PATH = BASE_DIR / "factorio" / "player-data.json"
 SECRET_KEY_PATH = BASE_DIR / "data" / "secret_key"
+CACHE_DIR = BASE_DIR / "data" / "cache"
 
 DEFAULT_CONFIG: dict[str, str] = {
     "server_name": "factorio",

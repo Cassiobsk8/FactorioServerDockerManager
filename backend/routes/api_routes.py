@@ -261,21 +261,6 @@ def api_rcon():
         return jsonify({"error": str(exc), "connected": False}), 500
 
 
-@api_bp.route("/api/mods", methods=["GET"])
-def api_mods_list():
-    return jsonify({"mods": [], "message": "Mod service not yet implemented"})
-
-
-@api_bp.route("/api/mod/install", methods=["POST"])
-def api_mod_install():
-    return jsonify({"error": "Mod service not yet implemented"}), 501
-
-
-@api_bp.route("/api/mod/remove", methods=["POST"])
-def api_mod_remove():
-    return jsonify({"error": "Mod service not yet implemented"}), 501
-
-
 SUPPORTED_LANGS = {"en", "pt_BR", "es", "zh_CN"}
 
 

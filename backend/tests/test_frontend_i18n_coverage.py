@@ -10,7 +10,7 @@ import pytest
 FRONTEND = Path(__file__).resolve().parent.parent.parent / "frontend"
 LOCALES = ("en", "pt_BR", "es", "zh_CN")
 # Modules whose t('...') calls are all literal keys.
-JS_MODULES = ("backups.js", "server_lifecycle.js")
+JS_MODULES = ("backups.js", "server_lifecycle.js", "mods.js", "mods_browse.js")
 
 
 def _used_keys() -> set[str]:
@@ -21,6 +21,10 @@ def _used_keys() -> set[str]:
     for name in JS_MODULES:
         source = (FRONTEND / "static" / "js" / name).read_text(encoding="utf-8")
         keys |= set(re.findall(r"\bt\('([a-z_.]+)'\)", source))
+    # mods.js builds the built-in content labels from the mod name.
+    keys |= {f"mods.builtin.{name}" for name in ("base", "elevated-rails", "quality", "space-age")}
+    # mods_browse.js labels dependencies by kind.
+    keys |= {f"mods.dependency.{kind}" for kind in ("required", "optional", "incompatible")}
     return keys
 
 
@@ -37,6 +41,21 @@ def test_backup_and_supervision_modules_are_wired():
     for card in ("server-lifecycle-card", "backup-schedule-card"):
         match = re.search(rf'<section class="([^"]+)" id="{card}"', index)
         assert match and "settings-module-card" in match.group(1), card
-    for script in ("server_lifecycle.js", "backups.js"):
+    for script in ("server_lifecycle.js", "backups.js", "mods.js", "mods_browse.js"):
         assert f"js/{script}" in index
     assert index.index("js/backups.js") < index.index("js/app.js")
+
+
+def test_mods_is_its_own_tab():
+    index = (FRONTEND / "templates" / "index.html").read_text(encoding="utf-8")
+    assert 'data-tab="mods"' in index
+    mods_panel = index[index.index('id="mods-panel"'):]
+    mods_panel = mods_panel[: mods_panel.index('<div class="tab-panel"')]
+    for element in ('id="mods-card"', 'id="mods-browse-card"', 'data-sort="downloads"', 'data-sort="trending"',
+                    'data-sort="newest"', 'data-sort="updated"'):
+        assert element in mods_panel, element
+    settings_panel = index[index.index('id="server-settings-panel"'):]
+    settings_panel = settings_panel[: settings_panel.index('<div class="tab-panel"')]
+    assert "mods-card" not in settings_panel
+    assert index.index("js/mods_browse.js") < index.index("js/app.js")
+    assert "css/mods.css" in index

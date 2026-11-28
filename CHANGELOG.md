@@ -1,5 +1,30 @@
 # Changelog
 
+## 3.3.0 - Mod Manager
+
+Status: Stable (2026-11-27)
+
+### Added
+
+- Aba **Mods**, nova área primária da navegação, com o Mod Manager:
+  - liga/desliga o conteúdo embutido (Space Age, Quality, Elevated Rails); `base` fica sempre ligado;
+  - lista os mods de `factorio/mods`, liga/desliga, remove e envia `.zip`;
+  - instala do Mod Portal escolhendo a última versão para a versão do Factorio instalada, conferindo o SHA-1 e instalando as dependências obrigatórias;
+  - procura atualizações e atualiza cada mod.
+- Consulta ao Mod Portal na aba Mods: Mais baixados, Em alta, Novos e Atualizados recentemente, busca por nome, título ou autor, paginação e painel de detalhes (miniatura, descrição, dependências, link para o portal). A API do portal não ordena por downloads nem tem busca por texto, então o catálogo da versão instalada é baixado e guardado em `data/cache/` por 6 h. Sem conexão, o último catálogo salvo é usado. O portal não tem avaliações: "Em alta" usa o `score` dele.
+- O usuário e o token da Conta Factorio agora são usados nos downloads do Mod Portal (H6). Conta ausente ou rejeitada vira uma mensagem clara na UI.
+- Com o servidor rodando, mudanças de mods marcam "Restart Required".
+- API: `GET /api/mods`, `GET /api/mods/portal`, `GET /api/mods/portal/<name>`, `POST /api/mods/portal/refresh`, `POST /api/mods/install`, `POST /api/mods/upload`, `GET /api/mods/updates`, `POST /api/mods/<name>/enabled`, `POST /api/mods/<name>/update`, `DELETE /api/mods/<name>`. Os stubs 501 `/api/mod/*` foram removidos.
+
+### Fixed
+
+- Instalar pelo título mostrado no site (por exemplo "Rate Calculator") falhava com "não encontrado", porque a API do portal só aceita o nome interno (`RateCalculator`). O título agora é resolvido pelo catálogo; com mais de um mod parecido, a mensagem lista os candidatos.
+
+### Changed
+
+- Limite de upload subiu de 16 MB para 1 GB: saves de mundos avançados e mods grandes passavam de 16 MB e eram recusados.
+- `MODS_DIR` em `config.py` aponta para `factorio/mods`, o diretório que o Factorio usa (antes apontava para `data/mods`, que nada usava).
+
 ## 3.2.0 - Backups
 
 Status: Stable (2026-11-27)
