@@ -136,12 +136,15 @@
 
             function describeInstall(data) {
                 // Shared with mods_browse.js.
-                const names = (data.installed || []).map((item) => `${item.name} ${item.version}`);
-                let text = data.status === 'already_installed'
-                    ? t('mods.already_installed')
-                    : t('mods.installed').replace('{mods}', names.join(', '));
-                if (data.warnings && data.warnings.length) text += ` ${data.warnings.join(' ')}`;
-                return text;
+                // Lists what was downloaded, what was switched on (dependencies, DLC) and warnings.
+                const installed = (data.installed || []).map((item) => `${item.name} ${item.version}`);
+                const enabled = data.enabled || [];
+                const parts = [];
+                if (installed.length) parts.push(t('mods.installed').replace('{mods}', installed.join(', ')));
+                if (enabled.length) parts.push(t('mods.enabled_deps').replace('{mods}', enabled.join(', ')));
+                if (!parts.length) parts.push(t('mods.already_installed'));
+                if (data.warnings && data.warnings.length) parts.push(data.warnings.join(' '));
+                return parts.join(' ');
             }
 
             async function install(name, button) {
@@ -188,7 +191,7 @@
                         return;
                     }
                     const data = await res.json();
-                    showMessage(t('mods.installed').replace('{mods}', `${data.name} ${data.version}`), false);
+                    showMessage(describeInstall(data), Boolean(data.warnings && data.warnings.length));
                     uploadFile.value = '';
                     await loadMods();
                 } catch (err) {

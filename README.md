@@ -4,7 +4,7 @@ This project aims to control and monitor a Factorio server installed and run ins
 
 ## Current Version
 
-**3.3.0**
+**3.3.1**
 
 **Release:** Mod Manager
 

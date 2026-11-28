@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.3.1 - Mod Manager
+
+Status: Stable (2026-11-27)
+
+### Fixed
+
+- Dependências de mods agora deixam o servidor pronto para iniciar. Antes, só as ausentes eram instaladas; agora, ao instalar pelo Mod Portal ou por upload:
+  - uma dependência instalada numa versão abaixo da exigida (por exemplo `flib >= 0.17.0` com 0.15 instalado) é atualizada;
+  - uma dependência desligada é ligada, inclusive conteúdo embutido (Space Age, Quality, Elevated Rails);
+  - o upload de `.zip` também resolve as dependências do mod; sem conta Factorio, liga o que já está instalado e avisa sobre o que falta;
+  - restrições que nenhuma versão disponível atende, ou dependências que não existem no portal, viram avisos em vez de erro.
+- Reinstalar um mod não rebaixa mais a versão quando a instalada é mais nova (a não ser que uma versão seja pedida).
+- A mensagem de resultado mostra o que foi instalado, o que foi ligado e os avisos, e não some mais quando a lista do portal recarrega.
+- Aba Mods: o card do Mod Portal cortava a lista e a paginação. Em telas largas, os instalados e o portal ficam lado a lado com altura total; a lista e os detalhes rolam por dentro e a paginação fica sempre visível. Em telas estreitas os cards empilham e a aba rola.
+- Botões "Install" desabilitados (sem conta Factorio) agora parecem desabilitados e explicam o motivo.
+- Descrições do portal não mostram mais restos de badges em markdown.
+
 ## 3.3.0 - Mod Manager
 
 Status: Stable (2026-11-27)

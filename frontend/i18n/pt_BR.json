@@ -531,5 +531,6 @@
   "mods.browse.incompatible": "Sem versão para esta versão do Factorio.",
   "mods.dependency.required": "obrigatória",
   "mods.dependency.optional": "opcional",
-  "mods.dependency.incompatible": "incompatível"
+  "mods.dependency.incompatible": "incompatível",
+  "mods.enabled_deps": "Ligado: {mods}."
 }

@@ -45,7 +45,7 @@
                     if (!mod.update_available) return badge;
                     return `${badge}<button type="button" class="text-button mods-browse-install">${escapeHtml(t('mods.update_to').replace('{version}', mod.latest_version))}</button>`;
                 }
-                const disabled = state.accountConfigured ? '' : 'disabled';
+                const disabled = state.accountConfigured ? '' : `disabled title="${escapeAttr(t('mods.account_required'))}"`;
                 return `<button type="button" class="mods-browse-install" ${disabled}>${escapeHtml(t('mods.install'))}</button>`;
             }
 
@@ -112,6 +112,7 @@
                     if (requestId !== state.requestId) return;
                     showMessage('', false);
                     renderList(data);
+                    list.scrollTop = 0;
                 } catch (err) {
                     if (requestId === state.requestId) showMessage(t('mods.browse.error'), true);
                 }
@@ -182,9 +183,11 @@
                         return;
                     }
                     const data = await res.json();
-                    showMessage(window.describeModInstall ? window.describeModInstall(data) : t('mods.changed_restart'), false);
+                    const hasWarnings = Boolean(data.warnings && data.warnings.length);
+                    const text = window.describeModInstall ? window.describeModInstall(data) : t('mods.changed_restart');
                     if (window.loadMods) await window.loadMods();
-                    await load();
+                    await load(); // refreshes the "Installed" badges (and clears the message line)
+                    showMessage(text, hasWarnings);
                     if (!details.hidden) showDetails(name);
                 } catch (err) {
                     showMessage(t('mods.error.install'), true);
@@ -246,6 +249,7 @@
                 accountHint.hidden = state.accountConfigured;
                 list.querySelectorAll('.mods-browse-install').forEach((button) => {
                     button.disabled = !state.accountConfigured;
+                    button.title = state.accountConfigured ? '' : t('mods.account_required');
                 });
             });
 

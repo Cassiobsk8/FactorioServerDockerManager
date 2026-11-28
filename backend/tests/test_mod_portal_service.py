@@ -178,3 +178,8 @@ def test_details_unknown(http, monkeypatch):
     monkeypatch.setattr(mod_service, "get_portal_mod", missing)
     with pytest.raises(ModNotFoundError):
         portal.get_details("nope")
+
+
+def test_plain_text_drops_badges():
+    markdown = "[![Ko-fi](https://img/x.svg)](https://ko-fi.com/a) [![C](https://img/y.svg)](https://crowdin.com)\n\n# Title\n\nSee [docs](https://d)."
+    assert portal._plain_text(markdown) == "Title\n\nSee docs."

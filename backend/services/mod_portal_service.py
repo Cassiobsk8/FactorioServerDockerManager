@@ -245,9 +245,12 @@ def browse(sort: str = "downloads", query: str = "", page: Any = 1, page_size: A
 
 
 def _plain_text(markdown: str, limit: int = 4000) -> str:
-    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", markdown or "")  # images
+    text = (markdown or "").replace("\r\n", "\n")
+    text = re.sub(r"!\[[^\]]*\]\([^)]*\)", "", text)  # images
+    text = re.sub(r"\[\s*\]\([^)]*\)", "", text)  # badge links whose label was an image
     text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)  # links -> label
     text = re.sub(r"[`*_#>]+", "", text)
+    text = re.sub(r"(?m)^[ \t]+", "", text)  # left over by "## Heading", "> quote"
     text = re.sub(r"\n{3,}", "\n\n", text).strip()
     return text[:limit] + ("…" if len(text) > limit else "")
 

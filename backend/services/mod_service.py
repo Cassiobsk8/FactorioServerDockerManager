@@ -329,8 +329,23 @@ def install_uploaded(uploaded_file) -> Dict[str, Any]:
         result = _install_file(tmp, name, version)
     finally:
         tmp.unlink(missing_ok=True)
+
+    # Without a Factorio account nothing can be downloaded: missing dependencies become
+    # warnings, but the ones already installed are still enabled.
+    try:
+        credentials: Optional[Tuple[str, str]] = _credentials()
+    except ModAccountError:
+        credentials = None
+    resolution = _Resolution(credentials)
+    resolution.visited.add(name)
+    _resolve_dependencies(name, list(info.get("dependencies") or []), resolution, 1)
     _mark_changed()
-    return result
+    return {
+        **result,
+        "installed": [result] + resolution.installed,
+        "enabled": resolution.enabled,
+        "warnings": resolution.warnings,
+    }
 
 
 # ------------------------------------------------------------------- Mod Portal
@@ -473,44 +488,160 @@ def resolve_portal_name(reference: str) -> str:
     raise ModError(f"Several mods match {name!r}: {candidates}")
 
 
+_COMPARATORS = {
+    ">=": lambda a, b: a >= b,
+    ">": lambda a, b: a > b,
+    "=": lambda a, b: a == b,
+    "<=": lambda a, b: a <= b,
+    "<": lambda a, b: a < b,
+}
+
+
+def _satisfies(version: str, op: Optional[str], required: Optional[str]) -> bool:
+    """Does ``version`` meet a dependency constraint like ``>= 0.17.0``? No constraint: yes."""
+    if not op or not required:
+        return True
+    current, wanted = list(_version_tuple(version)), list(_version_tuple(required))
+    width = max(len(current), len(wanted))
+    current += [0] * (width - len(current))
+    wanted += [0] * (width - len(wanted))
+    return _COMPARATORS[op](tuple(current), tuple(wanted))
+
+
+class _Resolution:
+    """What one install did: downloads, mods switched on, and problems worth telling."""
+
+    def __init__(self, credentials: Optional[Tuple[str, str]]) -> None:
+        self.credentials = credentials
+        self.installed: List[Dict[str, Any]] = []
+        self.enabled: List[str] = []
+        self.warnings: List[str] = []
+        self.visited: set = set()
+
+
+def _ensure_enabled(name: str, resolution: _Resolution) -> None:
+    with _LOCK:
+        states = _read_mod_list()
+        # Absent from mod-list.json means enabled (Factorio's default).
+        if states.get(name, True) is False:
+            states[name] = True
+            _write_mod_list(states)
+            resolution.enabled.append(name)
+
+
+def _constraint(dependency: Dict[str, Any]) -> str:
+    if dependency.get("op") and dependency.get("version"):
+        return f"{dependency['name']} {dependency['op']} {dependency['version']}"
+    return dependency["name"]
+
+
+def _resolve_dependencies(
+    mod_name: str, dependencies: List[str], resolution: _Resolution, depth: int
+) -> None:
+    """Make every required dependency present, recent enough and enabled.
+
+    Factorio refuses to start when a required dependency is missing, older than the
+    constraint, or disabled, so each of those is fixed here (or reported).
+    """
+    if depth > MAX_DEPENDENCY_DEPTH:
+        resolution.warnings.append(f"Dependency chain too deep at {mod_name}")
+        return
+    for raw in dependencies:
+        dependency = parse_dependency(raw)
+        if dependency is None or dependency["name"] == REQUIRED_BUILTIN:
+            continue
+        name = dependency["name"]
+        if dependency["kind"] == "incompatible":
+            states = _read_mod_list()
+            present = set(_scan_user_mods()) | set(_builtin_available())
+            if name in present and states.get(name, True):
+                resolution.warnings.append(f"{mod_name} is incompatible with enabled mod {name}")
+            continue
+        if dependency["kind"] != "required":
+            continue
+
+        if name in BUILTIN_MODS:
+            if name in _builtin_available():
+                _ensure_enabled(name, resolution)
+            else:
+                resolution.warnings.append(f"{mod_name} needs {name}, which this Factorio installation does not include")
+            continue
+
+        current = _scan_user_mods().get(name)
+        if current is not None and _satisfies(current["version"], dependency["op"], dependency["version"]):
+            _ensure_enabled(name, resolution)
+            if name not in resolution.visited:
+                resolution.visited.add(name)
+                _resolve_dependencies(name, current["dependencies"], resolution, depth + 1)
+            continue
+
+        if resolution.credentials is None:
+            state = "is missing" if current is None else f"is {current['version']}, too old"
+            resolution.warnings.append(
+                f"{mod_name} needs {_constraint(dependency)} ({name} {state}): "
+                "install it from the Mod Portal or set up the Factorio account"
+            )
+            continue
+        try:
+            _ensure_from_portal(name, None, resolution, depth + 1)
+        except ModError as exc:
+            resolution.warnings.append(f"Could not install {_constraint(dependency)} for {mod_name}: {exc}")
+            continue
+        after = _scan_user_mods().get(name)
+        if after is None or not _satisfies(after["version"], dependency["op"], dependency["version"]):
+            available = after["version"] if after else "none"
+            resolution.warnings.append(
+                f"{mod_name} needs {_constraint(dependency)}, but the newest release for this Factorio is {available}"
+            )
+
+
+def _ensure_from_portal(
+    name: str, wanted: Optional[str], resolution: _Resolution, depth: int, explicit: bool = False
+) -> None:
+    """Install ``name`` (or update it when the portal has a newer compatible release), then its dependencies."""
+    if name in resolution.visited:
+        return
+    resolution.visited.add(name)
+    username, token = resolution.credentials  # type: ignore[misc]
+    release = _pick_release(get_portal_mod(name), wanted)
+    current = _scan_user_mods().get(name)
+    # Never downgrade unless a version was asked for explicitly.
+    if (
+        current is None
+        or (explicit and current["version"] != release["version"])
+        or _version_tuple(release["version"]) > _version_tuple(current["version"])
+    ):
+        resolution.installed.append(_download_release(name, release, username, token))
+        dependencies = (release.get("info_json") or {}).get("dependencies") or []
+    else:
+        _ensure_enabled(name, resolution)
+        dependencies = current["dependencies"]
+    _resolve_dependencies(name, list(dependencies), resolution, depth + 1)
+
+
 def install_from_portal(reference: str, version: Optional[str] = None) -> Dict[str, Any]:
-    """Install a mod (latest compatible release, or ``version``) and its required dependencies."""
+    """Install a mod (latest compatible release, or ``version``) with its required dependencies
+    installed, updated to the required version and enabled."""
     name = parse_mod_reference(reference)
     if name in BUILTIN_MODS:
         raise ModError(f"{name} is built in: enable it instead")
-    username, token = _credentials()
+    resolution = _Resolution(_credentials())
     name = resolve_portal_name(name)
-    installed: List[Dict[str, Any]] = []
-    warnings: List[str] = []
-    visited: set = set()
-
-    def _install(mod_name: str, wanted: Optional[str], depth: int) -> None:
-        if mod_name in visited or mod_name in BUILTIN_MODS:
-            return
-        visited.add(mod_name)
-        if depth > MAX_DEPENDENCY_DEPTH:
-            warnings.append(f"Dependency chain too deep at {mod_name}")
-            return
-        info = get_portal_mod(mod_name)
-        release = _pick_release(info, wanted)
-        current = _scan_user_mods().get(mod_name)
-        if current is None or current["version"] != release["version"]:
-            installed.append(_download_release(mod_name, release, username, token))
-        dependencies = (release.get("info_json") or {}).get("dependencies") or []
-        present = set(_scan_user_mods()) | set(_builtin_available())
-        for raw in dependencies:
-            dependency = parse_dependency(raw)
-            if dependency is None:
-                continue
-            if dependency["kind"] == "required" and dependency["name"] not in present:
-                _install(dependency["name"], None, depth + 1)
-            elif dependency["kind"] == "incompatible" and dependency["name"] in present:
-                warnings.append(f"{mod_name} is incompatible with installed mod {dependency['name']}")
-
-    _install(name, version, 0)
-    if installed:
+    _ensure_from_portal(name, version, resolution, 0, explicit=version is not None)
+    if resolution.installed or resolution.enabled:
         _mark_changed()
-    return {"status": "installed" if installed else "already_installed", "installed": installed, "warnings": warnings}
+    if resolution.installed:
+        status = "installed"
+    elif resolution.enabled:
+        status = "enabled"
+    else:
+        status = "already_installed"
+    return {
+        "status": status,
+        "installed": resolution.installed,
+        "enabled": resolution.enabled,
+        "warnings": resolution.warnings,
+    }
 
 
 def check_updates(fetch: Optional[Callable[[str], Dict[str, Any]]] = None) -> List[Dict[str, Any]]:

@@ -1,4 +1,4 @@
-APP_VERSION = "3.3.0"
+APP_VERSION = "3.3.1"
 RELEASE_NAME = "Mod Manager"
 BUILD_DATE = "2026-11-27"
 STATUS = "Stable"

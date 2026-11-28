@@ -209,7 +209,9 @@ def test_bad_references(env, reference):
 
 def test_upload_and_remove(env):
     result = mod_service.install_uploaded(Upload(mod_zip_bytes("local-mod", "0.1.0")))
-    assert result == {"name": "local-mod", "version": "0.1.0", "replaced": None}
+    assert result["name"] == "local-mod" and result["version"] == "0.1.0" and result["replaced"] is None
+    assert result["installed"] == [{"name": "local-mod", "version": "0.1.0", "replaced": None}]
+    assert result["enabled"] == [] and result["warnings"] == []
     listed = mod_service.list_mods()["mods"]
     assert [(item["name"], item["version"], item["enabled"]) for item in listed] == [("local-mod", "0.1.0", True)]
 
@@ -272,3 +274,142 @@ def test_install_by_title_with_several_matches_lists_candidates(env):
     env["portal"].add("rate_calc", "1.0.0", title="Other")
     with pytest.raises(ModError, match="Several mods match"):
         mod_service.install_from_portal("rate calc")
+
+
+# ------------------------------------------------------------ dependency resolution
+
+
+def _install_local(env, name, version, dependencies=None, enabled=True):
+    mod_service.install_uploaded(Upload(mod_zip_bytes(name, version, dependencies)))
+    if not enabled:
+        mod_service.set_enabled(name, False)
+
+
+def test_outdated_dependency_is_updated(env):
+    _install_local(env, "flib", "0.15.0")
+    env["portal"].add("flib", "0.15.0")
+    env["portal"].add("flib", "0.17.2")
+    env["portal"].add("RateCalculator", "3.3.8", dependencies=["base >= 2.0", "flib >= 0.17.0"])
+
+    result = mod_service.install_from_portal("RateCalculator")
+
+    assert [(item["name"], item["version"], item["replaced"]) for item in result["installed"]] == [
+        ("RateCalculator", "3.3.8", None),
+        ("flib", "0.17.2", "0.15.0"),
+    ]
+    assert result["warnings"] == []
+    assert sorted(path.name for path in env["mods"].glob("flib*.zip")) == ["flib_0.17.2.zip"]
+
+
+def test_disabled_dependency_is_enabled(env):
+    _install_local(env, "flib", "0.17.0", enabled=False)
+    env["portal"].add("RateCalculator", "3.3.8", dependencies=["flib >= 0.17.0"])
+    result = mod_service.install_from_portal("RateCalculator")
+    assert result["enabled"] == ["flib"]
+    assert _mod_list(env)["flib"] is True
+    assert [item["name"] for item in result["installed"]] == ["RateCalculator"]
+
+
+def test_disabled_builtin_dependency_is_enabled(env):
+    mod_service.set_enabled("space-age", False)
+    env["portal"].add("planet-mod", "1.0.0", dependencies=["base >= 2.0", "~ space-age >= 2.0"])
+    result = mod_service.install_from_portal("planet-mod")
+    assert result["enabled"] == ["space-age"]
+    assert _mod_list(env)["space-age"] is True
+
+
+def test_missing_builtin_dependency_warns(env, tmp_path):
+    import shutil
+
+    shutil.rmtree(tmp_path / "factorio" / "data" / "quality")
+    env["portal"].add("quality-mod", "1.0.0", dependencies=["quality"])
+    result = mod_service.install_from_portal("quality-mod")
+    assert [item["name"] for item in result["installed"]] == ["quality-mod"]
+    assert any("does not include" in warning for warning in result["warnings"])
+
+
+def test_unsatisfiable_constraint_warns_without_failing(env):
+    env["portal"].add("flib", "0.16.0")
+    env["portal"].add("RateCalculator", "3.3.8", dependencies=["flib >= 0.17.0"])
+    result = mod_service.install_from_portal("RateCalculator")
+    assert [item["name"] for item in result["installed"]] == ["RateCalculator", "flib"]
+    assert any("flib >= 0.17.0" in warning and "0.16.0" in warning for warning in result["warnings"])
+
+
+def test_missing_dependency_on_portal_warns(env):
+    env["portal"].add("RateCalculator", "3.3.8", dependencies=["ghost-lib"])
+    result = mod_service.install_from_portal("RateCalculator")
+    assert [item["name"] for item in result["installed"]] == ["RateCalculator"]
+    assert any("ghost-lib" in warning for warning in result["warnings"])
+
+
+def test_reinstall_never_downgrades(env):
+    _install_local(env, "fancy", "2.0.0")
+    env["portal"].add("fancy", "1.5.0")
+    result = mod_service.install_from_portal("fancy")
+    assert result["status"] == "already_installed"
+    assert [path.name for path in env["mods"].glob("fancy*.zip")] == ["fancy_2.0.0.zip"]
+
+    # An explicit version is honoured, even when older.
+    result = mod_service.install_from_portal("fancy", version="1.5.0")
+    assert result["installed"][0]["version"] == "1.5.0"
+
+
+def test_transitive_dependencies(env):
+    _install_local(env, "lib-c", "1.0.0")
+    env["portal"].add("lib-c", "1.0.0")
+    env["portal"].add("lib-c", "2.0.0")
+    env["portal"].add("lib-b", "1.0.0", dependencies=["lib-c >= 2.0"])
+    env["portal"].add("mod-a", "1.0.0", dependencies=["lib-b"])
+    result = mod_service.install_from_portal("mod-a")
+    assert [(item["name"], item["version"]) for item in result["installed"]] == [
+        ("mod-a", "1.0.0"),
+        ("lib-b", "1.0.0"),
+        ("lib-c", "2.0.0"),
+    ]
+
+
+def test_upload_resolves_dependencies_with_account(env):
+    _install_local(env, "flib", "0.17.0", enabled=False)
+    env["portal"].add("helper-lib", "1.0.0")
+    result = mod_service.install_uploaded(
+        Upload(mod_zip_bytes("my-mod", "0.1.0", ["base >= 2.0", "flib >= 0.17", "helper-lib", "? optional"]))
+    )
+    assert [item["name"] for item in result["installed"]] == ["my-mod", "helper-lib"]
+    assert result["enabled"] == ["flib"]
+    assert result["warnings"] == []
+
+
+def test_upload_without_account_warns_but_enables(env):
+    _install_local(env, "flib", "0.17.0", enabled=False)
+    env["account"]["factorio_service_token"] = ""
+    result = mod_service.install_uploaded(Upload(mod_zip_bytes("my-mod", "0.1.0", ["flib", "helper-lib >= 1.0"])))
+    assert [item["name"] for item in result["installed"]] == ["my-mod"]
+    assert result["enabled"] == ["flib"]
+    assert len(result["warnings"]) == 1 and "helper-lib >= 1.0" in result["warnings"][0]
+    assert env["portal"].downloads == []
+
+
+def test_incompatible_enabled_mod_warns(env):
+    _install_local(env, "evil-mod", "1.0.0")
+    env["portal"].add("fancy", "1.0.0", dependencies=["! evil-mod"])
+    result = mod_service.install_from_portal("fancy")
+    assert any("incompatible with enabled mod evil-mod" in warning for warning in result["warnings"])
+
+
+@pytest.mark.parametrize(
+    "version, op, required, expected",
+    [
+        ("0.17.0", ">=", "0.17.0", True),
+        ("0.17.1", ">=", "0.17", True),
+        ("0.16.9", ">=", "0.17.0", False),
+        ("1.0.0", ">", "1.0", False),
+        ("1.0.1", ">", "1.0", True),
+        ("2.0.0", "=", "2.0", True),
+        ("2.0.1", "<=", "2.0.0", False),
+        ("1.9.9", "<", "2", True),
+        ("0.0.1", None, None, True),
+    ],
+)
+def test_satisfies(version, op, required, expected):
+    assert mod_service._satisfies(version, op, required) is expected

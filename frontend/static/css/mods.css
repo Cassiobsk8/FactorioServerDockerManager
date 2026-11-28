@@ -12,11 +12,6 @@
     gap: var(--spacing-sm);
 }
 
-.mods-table-wrapper {
-    max-height: 360px;
-    overflow-y: auto;
-}
-
 .mods-inline-form {
     display: flex;
     gap: var(--spacing-sm);
@@ -46,10 +41,17 @@
     color: var(--color-danger-light);
 }
 
+/* The tab panel has a fixed height and hides overflow, so each card scrolls inside.
+   Wide screens: installed mods (left) and the Mod Portal (right), both full height.
+   Narrow screens: stacked, and the tab itself scrolls. */
 .mods-layout {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: minmax(300px, 2fr) minmax(0, 3fr);
+    grid-template-rows: minmax(0, 1fr);
     gap: var(--spacing-lg);
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .mods-installed-card,
@@ -57,6 +59,36 @@
     display: flex;
     flex-direction: column;
     gap: var(--spacing-md);
+}
+
+.mods-installed-card {
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.mods-browse-card {
+    min-height: 0;
+    overflow: hidden;
+}
+
+@media (max-width: 1200px) {
+    .mods-layout {
+        display: flex;
+        flex-direction: column;
+    }
+
+    .mods-installed-card {
+        flex-shrink: 0;
+        overflow: visible;
+    }
+
+    .mods-browse-card {
+        flex: 1 0 720px;
+    }
+}
+
+.mods-browse-card > :not(.mods-browse-body) {
+    flex-shrink: 0;
 }
 
 .mods-browse-sorts {
@@ -80,23 +112,40 @@
 .mods-browse-body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
+    /* Without a bounded row the grid grows with its content and nothing scrolls. */
+    grid-template-rows: minmax(0, 1fr);
     gap: var(--spacing-md);
+    flex: 1;
+    min-height: 0;
 }
 
 .mods-browse-body:has(.mods-browse-details:not([hidden])) {
-    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* No installed mods: drop the empty bordered table frame. */
+.mods-table-wrapper:has(> table[hidden]) {
+    display: none;
+}
+
+/* display: flex below would otherwise override the hidden attribute. */
+.mods-browse-details[hidden] {
+    display: none;
 }
 
 .mods-browse-list {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 0 0.25rem 0 0;
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sm);
+    min-height: 0;
+    overflow-y: auto;
 }
 
 .mods-browse-item {
+    flex-shrink: 0;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -156,10 +205,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sm);
-    align-self: start;
-    position: sticky;
-    top: 0;
-    max-height: 70vh;
+    min-height: 0;
     overflow-y: auto;
 }
 
@@ -214,4 +260,13 @@
     .mods-browse-body:has(.mods-browse-details:not([hidden])) {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+/* Install is disabled until the Factorio account is set: make that visible. */
+.mods-browse-install:disabled,
+.mods-sort-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    filter: none;
+    transform: none;
 }

@@ -531,5 +531,6 @@
   "mods.browse.incompatible": "没有适用于此 Factorio 版本的发布。",
   "mods.dependency.required": "必需",
   "mods.dependency.optional": "可选",
-  "mods.dependency.incompatible": "不兼容"
+  "mods.dependency.incompatible": "不兼容",
+  "mods.enabled_deps": "已启用：{mods}。"
 }

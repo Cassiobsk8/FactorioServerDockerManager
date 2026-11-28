@@ -531,5 +531,6 @@
   "mods.browse.incompatible": "No release for this Factorio version.",
   "mods.dependency.required": "required",
   "mods.dependency.optional": "optional",
-  "mods.dependency.incompatible": "incompatible"
+  "mods.dependency.incompatible": "incompatible",
+  "mods.enabled_deps": "Enabled: {mods}."
 }

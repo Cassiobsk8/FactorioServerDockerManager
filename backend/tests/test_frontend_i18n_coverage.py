@@ -59,3 +59,25 @@ def test_mods_is_its_own_tab():
     assert "mods-card" not in settings_panel
     assert index.index("js/mods_browse.js") < index.index("js/app.js")
     assert "css/mods.css" in index
+
+
+def _css_block(css: str, selector: str) -> str:
+    """Every rule body for ``selector`` joined, as the cascade merges them."""
+    bodies = [match.group(1) for match in re.finditer(rf"(?m)^{re.escape(selector)} \{{([^}}]*)\}}", css)]
+    assert bodies, selector
+    return "\n".join(bodies)
+
+
+def test_mod_portal_card_scrolls_inside():
+    # The tab panel has a fixed height with overflow hidden: without these rules the
+    # end of the Mod Portal list and the pager were cut off.
+    css = (FRONTEND / "static" / "css" / "mods.css").read_text(encoding="utf-8")
+    layout = _css_block(css, ".mods-layout")
+    assert "overflow-y: auto" in layout and "min-height: 0" in layout
+    card = _css_block(css, ".mods-browse-card")
+    assert "min-height: 0" in card and "overflow: hidden" in card
+    body = _css_block(css, ".mods-browse-body")
+    assert "grid-template-rows: minmax(0, 1fr)" in body and "min-height: 0" in body
+    for selector in (".mods-browse-list", ".mods-browse-details"):
+        block = _css_block(css, selector)
+        assert "overflow-y: auto" in block and "min-height: 0" in block, selector
