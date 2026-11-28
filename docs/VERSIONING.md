@@ -21,6 +21,7 @@ All other parts of the project import from this file. Never hardcode version num
 
 | Version | Release Name | Status | Build Date |
 | --- | --- | --- | --- |
+| 3.4.0 | Factorio Updates | Stable | 2026-11-27 |
 | 3.3.1 | Mod Manager | Stable | 2026-11-27 |
 | 3.3.0 | Mod Manager | Stable | 2026-11-27 |
 | 3.2.0 | Backups | Stable | 2026-11-27 |

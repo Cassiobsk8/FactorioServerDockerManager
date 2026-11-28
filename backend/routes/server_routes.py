@@ -108,7 +108,9 @@ def control(action: str):
     try:
         logger.info("control action requested: %s", action)
         if action == "start":
-            factorio_service.start_server()
+            # A fresh start reads every config file: nothing is pending any more.
+            if factorio_service.start_server() == "started":
+                clear_pending()
         elif action == "stop":
             factorio_service.stop_server()
         elif action == "restart":

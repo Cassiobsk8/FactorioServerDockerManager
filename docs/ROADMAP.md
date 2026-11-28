@@ -7,10 +7,22 @@ Path to 4.0 ("Production Ready"):
 | 3.1.0 | Production hardening: waitress, crash detection, graceful stop, auto-start/restart, optional login, non-root container | COMPLETED |
 | 3.2.0 | Backups: manual and scheduled, retention, restore | COMPLETED |
 | 3.3.0 | Mod Manager tab with Mod Portal browser (uses the Factorio account token, H6) | COMPLETED |
-| 3.4.0 | Factorio updates from the UI, explicit "restart required" notice (H8) | IN PROGRESS |
-| 4.0.0 | Release: README, docs, ZimaOS app packaging | Planned |
+| 3.4.0 | Factorio updates from the UI, explicit "restart required" notice (H8) | COMPLETED |
+| 4.0.0 | Release: README, docs, ZimaOS app packaging | Next |
 
 Out of scope for 4.0: Multi-Server, standalone `map-settings.json` editor.
+
+---
+
+## Version 3.4
+
+Status: Factorio Updates COMPLETED
+
+Focus:
+
+- Update the Factorio headless server from the Dashboard, with backup, live progress, rollback and restart
+- Explicit "Restart Required" popover with "Restart now" (H8)
+- Fixed container installs (download location, missing config/)
 
 ---
 

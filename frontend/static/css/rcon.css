@@ -446,3 +446,16 @@
     line-height: 1.4;
 }
 
+
+/* Pending changes popover: why a restart is needed and a way to do it. */
+.pending-changes-explanation {
+    margin: 0 0 var(--spacing-sm);
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    white-space: normal;
+}
+
+.pending-changes-restart {
+    margin-top: var(--spacing-sm);
+    width: 100%;
+}

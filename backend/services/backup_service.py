@@ -42,7 +42,7 @@ from backend.version import APP_VERSION
 
 logger = logging.getLogger("fsm.backups")
 
-KINDS = ("manual", "scheduled", "pre_restore")
+KINDS = ("manual", "scheduled", "pre_restore", "pre_update")
 MANIFEST_NAME = "manifest.json"
 _ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*\.zip$")
 _BACKUP_LOCK = threading.RLock()

@@ -24,6 +24,8 @@ Everything related to operating the server right now lives here:
 - Resource metrics (CPU, RAM, disk, uptime, version)
 - Active save and RCON connection summary
 - Server start / stop / restart / install actions
+- Factorio updates ("Update to X" next to the version, live progress)
+- "Restart Required" popover: what is pending and "Restart now"
 - Inline server name editing
 - Live logs
 

@@ -91,7 +91,8 @@ def api_logs():
 @api_bp.route("/api/start", methods=["POST"])
 def api_start():
     try:
-        factorio_service.start_server()
+        if factorio_service.start_server() == "started":
+            clear_pending()  # a fresh start reads every config file
         return jsonify({"status": "started"})
     except Exception as exc:
         logger.exception("API start failed")

@@ -138,20 +138,23 @@
                                 <div class="server-hero-status-line">
                                     <span class="status-label" data-i18n="status.server_status">Status</span>
                                     <span class="status-value badge {% if status and (status == 'running' or status == 'online') %}badge-online{% else %}badge-offline{% endif %}" id="server-status" data-raw-status="{{ status or 'unknown' }}">{{ status }}</span>
-                                    <span class="status-value badge badge-runtime-restart" id="runtime-state-badge-restart" style="display:none; cursor:pointer;" data-i18n="status.runtime.restart_required">Restart Required</span>
+                                    <span class="status-value badge badge-runtime-restart" id="runtime-state-badge-restart" style="display:none; cursor:pointer;" data-i18n="status.runtime.restart_required" data-i18n-title="runtime.badge_hint" title="Click to see what needs a restart">Restart Required</span>
                                     <span class="status-value badge badge-runtime-applied" id="runtime-state-badge-applied" style="display:none;" data-i18n="status.runtime.applied">Applied</span>
                                     <div class="pending-changes-popover" id="pending-changes-popover" style="display:none;">
                                         <div class="popover-header">
                                             <span data-i18n="runtime.pending_changes">Pending Changes</span>
                                             <button type="button" class="text-button" id="pending-changes-clear" data-i18n="runtime.clear_all">Clear All</button>
                                         </div>
+                                        <p class="pending-changes-explanation" data-i18n="runtime.pending_explanation">Factorio reads these files only when it starts. Restart the server to apply them.</p>
                                         <ul class="pending-changes-list" id="pending-changes-list"></ul>
+                                        <button type="button" class="pending-changes-restart" id="pending-changes-restart" data-i18n="runtime.restart_now">Restart now</button>
                                     </div>
                                 </div>
                                 <div class="server-hero-meta">
                                     <div class="hero-meta-item">
                                         <span class="metric-label" data-i18n="metric.version">Version</span>
                                         <span class="metric-value" id="metric-version">--</span>
+                                        <button type="button" class="factorio-update-button" id="factorio-update-button" style="display:none;"></button>
                                     </div>
                                     <div class="hero-meta-item">
                                         <span class="metric-label" data-i18n="metric.uptime">Uptime</span>
@@ -217,6 +220,7 @@
                                </div>
                                <div class="startup-warning" id="startup-warning" style="display:none;" role="alert"></div>
                                <div class="startup-warning server-crash-notice" id="server-crash-notice" style="display:none;" role="alert"></div>
+                               <div class="startup-warning factorio-update-status" id="factorio-update-status" style="display:none;" role="status"></div>
                                {% if not auth_enabled %}
                                <div class="startup-warning auth-disabled-warning" id="auth-disabled-warning" data-i18n="auth.disabled_warning">The web UI has no login. Set FSM_ADMIN_PASSWORD on the container to protect it.</div>
                                {% endif %}
@@ -1018,6 +1022,7 @@
     <script src="{{ url_for('static', filename='js/backups.js') }}"></script>
     <script src="{{ url_for('static', filename='js/mods.js') }}"></script>
     <script src="{{ url_for('static', filename='js/mods_browse.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/factorio_update.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 

@@ -35,6 +35,7 @@
                 'online': 'status.state.running',
                 'stopped': 'status.state.stopped',
                 'crashed': 'status.state.crashed',
+                'updating': 'status.state.updating',
                 'offline': 'status.state.stopped',
                 'starting': 'status.state.starting',
                 'stopping': 'status.state.stopping',
@@ -244,7 +245,7 @@
             const loading = document.getElementById('hero-loading');
             if (!forms.length && !loading) return;
 
-            const busy = status === 'starting' || status === 'stopping';
+            const busy = status === 'starting' || status === 'stopping' || status === 'updating';
             forms.forEach((form) => {
                 form.classList.toggle('visible', !busy);
             });
@@ -594,13 +595,18 @@
             pendingChangesList.innerHTML = '';
             const entries = Object.entries(pending);
             if (!entries.length) {
-                pendingChangesList.innerHTML = '<li>No pending changes</li>';
+                const empty = document.createElement('li');
+                empty.textContent = t('runtime.no_pending');
+                pendingChangesList.appendChild(empty);
                 return;
             }
             entries.forEach(([key, info]) => {
                 const li = document.createElement('li');
                 const name = document.createElement('span');
-                name.textContent = info.label || key;
+                // Known keys get a translated label; anything else keeps the stored one.
+                const labelKey = `runtime.pending.${key}`;
+                const translated = t(labelKey);
+                name.textContent = translated !== labelKey ? translated : (info.label || key);
                 li.appendChild(name);
 
                 const removeBtn = document.createElement('button');
@@ -658,6 +664,36 @@
                     if (runtimeRestartBadge) runtimeRestartBadge.style.display = 'none';
                 } catch (err) {
                     // ignore
+                }
+            });
+        }
+
+        const pendingChangesRestart = document.getElementById('pending-changes-restart');
+        if (pendingChangesRestart) {
+            pendingChangesRestart.addEventListener('click', async () => {
+                const status = document.getElementById('server-status')?.dataset.rawStatus;
+                if (status !== 'running') {
+                    // Stopped: the next start applies everything, nothing to restart.
+                    alert(t('runtime.applies_on_start'));
+                    return;
+                }
+                if (!confirm(t('runtime.confirm_restart'))) return;
+                pendingChangesRestart.disabled = true;
+                try {
+                    const res = await fetch('/api/restart', { method: 'POST' });
+                    if (!res.ok) {
+                        const data = await res.json().catch(() => ({}));
+                        alert(data.error || t('runtime.restart_failed'));
+                        return;
+                    }
+                    if (pendingChangesPopover) pendingChangesPopover.style.display = 'none';
+                    if (runtimeRestartBadge) runtimeRestartBadge.style.display = 'none';
+                    AppState.invalidate('runtime');
+                    fetchStatus();
+                } catch (err) {
+                    alert(t('runtime.restart_failed'));
+                } finally {
+                    pendingChangesRestart.disabled = false;
                 }
             });
         }

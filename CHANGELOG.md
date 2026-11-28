@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.4.0 - Factorio Updates
+
+Status: Stable (2026-11-27)
+
+### Added
+
+- Atualizar o Factorio pelo Dashboard: um botão "Atualizar para X" aparece ao lado da versão quando o factorio.com tem uma versão estável mais nova. A atualização roda em segundo plano com progresso ao vivo (backup, download com %, verificação, instalação, início):
+  - faz backup do save ativo (`pre_update`) e baixa/confere a nova versão com o servidor ainda rodando;
+  - só então para o servidor, troca apenas o que o pacote traz (`bin/`, `data/`, `config-path.cfg`) e mantém configurações, mods, saves e `player-data.json`;
+  - se a troca falhar, restaura os arquivos anteriores; o servidor volta a iniciar se estava rodando;
+  - mudança de versão principal (2.0 → 2.1) pede confirmação com aviso sobre mods.
+- API: `GET /api/factorio/update`, `POST /api/factorio/update`, `GET /api/factorio/update/progress`. Status `updating` durante a troca.
+- "Restart Required" mais claro (H8): o popover explica por que é preciso reiniciar, lista as pendências traduzidas e tem "Reiniciar agora".
+
+### Fixed
+
+- **Instalar o Factorio pelo container falhava desde a 3.1.0**: o download ia para `/app`, que pertence ao root, e o container agora roda como usuário comum. O download vai para `data/cache/downloads` e é apagado depois de extrair (antes os ~70 MB ficavam esquecidos).
+- Instalações limpas terminavam como erro ("config/ directory not found"): o pacote oficial não traz `config/`. O manager cria a pasta antes de validar.
+- O popover de "Restart Required" abria fora da tela.
+- Iniciar o servidor (não só reiniciar) limpa as pendências, porque o Factorio lê tudo ao iniciar.
+- Textos renderizados antes das traduções carregarem (por exemplo `status.install_status.installed`) ficavam sem tradução.
+- O nome do arquivo baixado vindo do `Content-Disposition` não pode mais apontar para fora da pasta de download.
+
 ## 3.3.1 - Mod Manager
 
 Status: Stable (2026-11-27)

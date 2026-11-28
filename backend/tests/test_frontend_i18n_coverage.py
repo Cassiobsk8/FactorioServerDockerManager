@@ -10,12 +10,12 @@ import pytest
 FRONTEND = Path(__file__).resolve().parent.parent.parent / "frontend"
 LOCALES = ("en", "pt_BR", "es", "zh_CN")
 # Modules whose t('...') calls are all literal keys.
-JS_MODULES = ("backups.js", "server_lifecycle.js", "mods.js", "mods_browse.js")
+JS_MODULES = ("backups.js", "server_lifecycle.js", "mods.js", "mods_browse.js", "factorio_update.js")
 
 
 def _used_keys() -> set[str]:
     index = (FRONTEND / "templates" / "index.html").read_text(encoding="utf-8")
-    keys = set(re.findall(r'data-i18n(?:-placeholder)?="([^"{}]+)"', index))
+    keys = set(re.findall(r'data-i18n(?:-placeholder|-title)?="([^"{}]+)"', index))
     login = (FRONTEND / "templates" / "login.html").read_text(encoding="utf-8")
     keys |= set(re.findall(r"t\.get\('([^']+)'", login))
     for name in JS_MODULES:
@@ -25,6 +25,12 @@ def _used_keys() -> set[str]:
     keys |= {f"mods.builtin.{name}" for name in ("base", "elevated-rails", "quality", "space-age")}
     # mods_browse.js labels dependencies by kind.
     keys |= {f"mods.dependency.{kind}" for kind in ("required", "optional", "incompatible")}
+    # factorio_update.js builds stage labels; dashboard.js translates known pending keys.
+    keys |= {f"update.stage.{stage}" for stage in ("backup", "download", "extract", "install", "start", "done")}
+    keys |= {f"runtime.pending.{key}" for key in ("server_settings", "whitelist", "factorio_services", "mods")}
+    keys |= {f"backups.kind.{kind}" for kind in ("manual", "scheduled", "pre_restore", "pre_update")}
+    keys |= {"status.state.updating", "runtime.no_pending", "runtime.applies_on_start", "runtime.confirm_restart",
+             "runtime.restart_failed"}
     return keys
 
 

@@ -164,7 +164,7 @@
 | H5 | **Média** ✅ RESOLVIDO (3.0.1) | Criação de mundos | `create_save` usa caminho fixo relativo do binário, não `INSTALL_DIR`. | `create_save` usa `INSTALL_DIR / "bin/x64/factorio"` de `config.py` e roda com `write-data` isolado (`-c <tmp>/config.ini`, mesmo helper do World Builder) sob `_FACTORIO_RUN_LOCK`, sem disputar o `.lock` do servidor rodando. |
 | H6 | **Média** ✅ RESOLVIDO (3.3.0) | Factorio Account | Token armazenado mas não usado na CLI (`--start-server`/auth). | O usuário e o token são usados pelo Mod Manager para baixar do Mod Portal (`https://mods.factorio.com/download/...?username=&token=`), que é o uso oficial do `service-token` num servidor headless. A CLI do servidor não recebe credenciais. |
 | H7 | **Baixa** ✅ RESOLVIDO (2.8.7) | Logs | Redirecionamento stdout/stderr em vez de `--console-log` oficial. | Servidor iniciado com `--console-log=<logs/server.log>`; `LogManager` centraliza todos os logs; `start_server()` não redireciona stdout/stderr. Migração automática de instalações existentes preserva logs antigos. Testes de `LogManager` cobrem criação, leitura, append, rotação e compatibilidade. |
-| H8 | **Baixa** | Access Control / Server Settings | Badge `pending` não informa explicitamente que requer restart. | Tornar o aviso de "requer restart" mais explícito na UI. |
+| H8 | **Baixa** ✅ RESOLVIDO (3.4.0) | Access Control / Server Settings | Badge `pending` não informa explicitamente que requer restart. | O popover explica que o Factorio só lê esses arquivos ao iniciar, lista as pendências traduzidas e tem "Reiniciar agora" (com o servidor parado, avisa que valem no próximo início). Qualquer start limpa as pendências, não só o restart. O popover também passou a abrir junto do badge (antes era posicionado fora da tela). |
 | HF-RUNTIME-01 | **Alta** ✅ RESOLVIDO (2.8.7) | Uptime | Uptime calculado a partir de `/proc/<pid>/stat` pode refletir sessão anterior após restart/reinstall. | `RuntimeSession` (`backend/services/runtime_session.py`) registra `started_at` em UTC no start; `metrics_service.py` usa `session.get_uptime()` para calcular `current_time - started_at`. Reset no stop/restart/reinstall. Testes de regressão adicionados. |
 
 ### 18. World Builder V1.5
@@ -223,6 +223,18 @@ Validado contra Factorio 2.0.77 headless (com Space Age) usando o binário real.
 
 ---
 
+### 22. Instalação e atualização (3.4.0)
+
+| Item | Estado | Observações |
+| --- | --- | --- |
+| Download do instalador | ✅ Corrigido | Ia para a raiz do projeto (`/app`), que pertence ao root; com o container não root (3.1.0) toda instalação falhava. Agora vai para `data/cache/downloads` e é apagado depois de extraído. |
+| `config/` após instalar | ✅ Corrigido | O pacote oficial não traz `config/` (o Factorio cria na primeira execução) e a validação exigia a pasta, então instalações limpas terminavam como erro. O manager cria `config/` antes de validar. |
+| Última versão | ✅ Compatível | `https://factorio.com/api/latest-releases` → `stable.headless`, cache de 1 h. |
+| Atualização | ✅ Compatível | Baixa `/get-download/<versão>/headless/linux64`, extrai em `factorio/.fsm-update`, confere `--version` do binário novo e só então para o servidor e troca o que o pacote traz (`bin/`, `data/`, `config-path.cfg`). `config/`, `mods/`, `player-data.json` e o resto ficam. Falha na troca restaura os arquivos anteriores. Backup `pre_update` do save ativo antes. Validado com o binário real: 2.0.77 → 2.1.25 com o servidor rodando, mundo de 2.0 carregado na 2.1. |
+| Mudança de major.minor | ⚠️ Avisado | 2.0 → 2.1 é permitido, com aviso de que mods da versão anterior podem não carregar. |
+
+---
+
 ## Conformidade com Parâmetros CLI Oficiais
 
 | Parâmetro oficial | Usado pelo manager | Situação |
@@ -271,6 +283,4 @@ Wiki do Factorio, estrutura de diretórios temporários oficial e limpeza obriga
 Toda geração de preview e save é realizada pelo executável oficial; não há algoritmos
 próprios no backend.
 
-Divergências pendentes de baixo/médio risco:
-H8 (badge `pending` menos explícito sobre
-restart). H1, H2, H3, H4, H5, H6, H7 e HF-RUNTIME-01 foram resolvidos.
+Não há divergências pendentes: H1 a H8 e HF-RUNTIME-01 foram resolvidos.

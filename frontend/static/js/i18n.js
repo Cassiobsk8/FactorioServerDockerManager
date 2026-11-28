@@ -91,6 +91,9 @@
             try { if (window.loadBackups) window.loadBackups(); } catch (e) { /* ignore */ }
             try { if (window.loadMods) window.loadMods(); } catch (e) { /* ignore */ }
             try { if (window.reloadModBrowser) window.reloadModBrowser(); } catch (e) { /* ignore */ }
+            try { if (window.renderFactorioUpdate) window.renderFactorioUpdate(); } catch (e) { /* ignore */ }
+            // Status texts rendered before translations arrived ("status.install_status.installed").
+            try { if (typeof fetchStatus === 'function') fetchStatus(); } catch (e) { /* ignore */ }
             try { fetchAndRenderSettings(); } catch (e) { /* ignore */ }
             const sidebarSelect = document.getElementById('sidebar-language-select');
             if (sidebarSelect) sidebarSelect.value = lang;

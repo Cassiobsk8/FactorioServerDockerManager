@@ -16,7 +16,7 @@ import urllib.request
 import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any, Callable, Dict, List, Optional, Union
 
 from backend.config import (
     BASE_DIR,
@@ -57,6 +57,9 @@ class FactorioService:
     """Encapsulates all Factorio server lifecycle operations."""
 
     def get_status(self) -> str:
+        # Checked first: during an update bin/ is briefly being swapped.
+        if _maintenance is not None:
+            return _maintenance
         if not is_server_installed():
             return "not_installed"
         if _stopping:
@@ -81,6 +84,8 @@ class FactorioService:
 
     def start_server(self) -> str:
         global _process, _last_exit
+        if _maintenance is not None and not _maintenance_owner_is_current_thread():
+            raise RuntimeError("Factorio is being updated; try again when the update finishes")
         if not is_server_installed():
             raise RuntimeError("Server is not installed")
 
@@ -179,9 +184,11 @@ class FactorioService:
 
         get_log_manager().clear_all()
 
+        downloaded_archive = False
         if archive_path:
             if archive_path.startswith("http://") or archive_path.startswith("https://"):
-                archive = _download_archive(archive_path)
+                archive = _download_archive(archive_path, destination_dir=_downloads_dir())
+                downloaded_archive = True
             else:
                 source = Path(archive_path)
                 if not source.exists():
@@ -192,7 +199,8 @@ class FactorioService:
             if not archive.exists():
                 raise FileNotFoundError(f"Archive not found: {archive}")
         elif DEFAULT_INSTALL_URL:
-            archive = _download_archive(DEFAULT_INSTALL_URL)
+            archive = _download_archive(DEFAULT_INSTALL_URL, destination_dir=_downloads_dir())
+            downloaded_archive = True
         else:
             raise RuntimeError(
                 "No Factorio server archive configured. Set FACTORIO_SERVER_ARCHIVE or FACTORIO_SERVER_ARCHIVE_URL."
@@ -205,7 +213,13 @@ class FactorioService:
         except Exception:
             logger.exception("Extraction failed")
             raise
+        finally:
+            if downloaded_archive:
+                archive.unlink(missing_ok=True)  # ~70 MB that is never needed again
 
+        # The official archive has no config/ (Factorio creates it on first run), but the
+        # manager keeps server-settings.json and the access lists there from the start.
+        (INSTALL_DIR / "config").mkdir(parents=True, exist_ok=True)
         try:
             validate_installation()
         except Exception:
@@ -255,6 +269,8 @@ def _clear_pid() -> None:
 _process: Optional[subprocess.Popen] = None
 _last_exit: Optional[Dict[str, Any]] = None
 _stopping = False
+_maintenance: Optional[str] = None
+_maintenance_thread: Optional[int] = None
 _lifecycle_lock = threading.RLock()
 
 KILL_WAIT_SECONDS = 5.0
@@ -312,6 +328,20 @@ def _proc_argv0(pid: int) -> Optional[str]:
         return None
     first = raw.split(b"\0", 1)[0]
     return first.decode("utf-8", errors="replace") if first else None
+
+
+def set_maintenance(state: Optional[str]) -> None:
+    """Report ``state`` (e.g. "updating") as the server status and block other starts.
+
+    The thread that sets it may still start the server (the updater restarts it).
+    """
+    global _maintenance, _maintenance_thread
+    _maintenance = state
+    _maintenance_thread = threading.get_ident() if state is not None else None
+
+
+def _maintenance_owner_is_current_thread() -> bool:
+    return _maintenance_thread == threading.get_ident()
 
 
 def claim_unhandled_exit() -> Optional[Dict[str, Any]]:
@@ -436,10 +466,40 @@ def is_platform_supported() -> bool:
     return platform.system() == "Linux"
 
 
-def _download_archive(url: str) -> Path:
+def _downloads_dir() -> Path:
+    """Where installer archives are downloaded: a writable volume (``data/cache``).
+
+    The project root (``/app`` in the image) belongs to root and the container runs
+    as an unprivileged user, so it cannot be used.
+    """
+    from backend.config import CACHE_DIR
+
+    path = CACHE_DIR / "downloads"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def _install_download_progress(downloaded: int, total: int) -> None:
+    _set_install_progress(
+        status="progress",
+        stage="download",
+        message="Downloading server archive...",
+        downloaded=downloaded,
+        total=total,
+    )
+
+
+def _download_archive(
+    url: str,
+    destination_dir: Optional[Path] = None,
+    progress: Optional[Callable[[int, int], None]] = None,
+) -> Path:
+    """Download ``url`` into ``destination_dir`` (default: the project root), reporting progress."""
+    directory = destination_dir if destination_dir is not None else BASE_DIR
+    report = progress or _install_download_progress
     parsed = urllib.parse.urlparse(url)
     filename = Path(parsed.path).name or "factorio_headless"
-    target = BASE_DIR / filename
+    target = directory / filename
     if target.exists():
         target.unlink()
 
@@ -457,24 +517,18 @@ def _download_archive(url: str) -> Path:
     with urllib.request.urlopen(request) as response:
         content_length = response.getheader("Content-Length")
         total = int(content_length) if content_length and content_length.isdigit() else 0
-        _set_install_progress(
-            status="progress",
-            stage="download",
-            message="Downloading server archive...",
-            downloaded=0,
-            total=total,
-        )
+        report(0, total)
 
         content_disposition = response.headers.get("Content-Disposition", "")
         if "filename=" in content_disposition:
             filename_match = re.search(r'filename="?([^";]+)"?', content_disposition)
             if filename_match:
-                target = BASE_DIR / filename_match.group(1)
+                target = directory / Path(filename_match.group(1)).name
         else:
             final_url = response.geturl()
             final_name = Path(urllib.parse.urlparse(final_url).path).name
             if final_name:
-                target = BASE_DIR / final_name
+                target = directory / final_name
 
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("wb") as out_file:
@@ -486,13 +540,7 @@ def _download_archive(url: str) -> Path:
                     break
                 out_file.write(chunk)
                 downloaded += len(chunk)
-                _set_install_progress(
-                    status="progress",
-                    stage="download",
-                    message="Downloading server archive...",
-                    downloaded=downloaded,
-                    total=total,
-                )
+                report(downloaded, total)
 
     logger.info("Downloaded archive to %s", target)
     return target

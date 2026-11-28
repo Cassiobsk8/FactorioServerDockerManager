@@ -78,6 +78,8 @@
     display: flex;
     align-items: center;
     gap: var(--spacing-sm);
+    /* Anchor for the "Restart Required" popover (position: absolute; top: 100%). */
+    position: relative;
 }
 
 .server-hero-status-line .status-label {
@@ -424,3 +426,27 @@
     }
 }
 
+
+/* Factorio update: button next to the version, status line under the hero actions. */
+.factorio-update-button {
+    margin-top: 0.35rem;
+    padding: 0.2rem 0.6rem;
+    font-size: 0.75rem;
+    border-radius: 999px;
+    background: var(--badge-success-bg);
+    border: 1px solid var(--badge-success-border);
+    color: var(--color-success);
+    width: fit-content;
+}
+
+.factorio-update-button.is-major {
+    background: var(--warning-bg, rgba(245, 158, 11, 0.12));
+    border-color: var(--warning-border, #f59e0b);
+    color: var(--warning-text, #fbbf24);
+}
+
+.factorio-update-status.is-error {
+    border-color: var(--color-danger);
+    background: var(--badge-offline-bg);
+    color: var(--color-danger-light);
+}
