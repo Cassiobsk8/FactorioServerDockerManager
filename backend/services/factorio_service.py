@@ -400,28 +400,36 @@ def _stop_timeout_seconds() -> float:
     return value if value > 0 else 30.0
 
 
-def _save_before_stop() -> None:
+def save_via_rcon(wait_seconds: Optional[float] = None) -> bool:
     """Ask Factorio to save over RCON and wait for "Saving finished" in the server log.
 
-    Best effort: without RCON configured/connected, the SIGTERM shutdown still runs.
+    Returns True when the save was confirmed. Best effort: False without RCON
+    configured/connected or when the confirmation did not arrive in time.
     """
+    if wait_seconds is None:
+        wait_seconds = SAVE_WAIT_SECONDS
     try:
         service = get_rcon_service()
         if not service.is_connected():
-            return
+            return False
         log_manager = get_log_manager()
         offset = len(log_manager.read_server_log())
         service.save_game()
     except (RconNotConfiguredError, RconConnectionError, RconAuthError, RconTimeoutError, OSError) as exc:
-        logger.info("Skipping RCON save before stop: %s", exc)
-        return
+        logger.info("Skipping RCON save: %s", exc)
+        return False
 
-    deadline = time.monotonic() + SAVE_WAIT_SECONDS
+    deadline = time.monotonic() + wait_seconds
     while time.monotonic() < deadline:
         if "Saving finished" in log_manager.read_server_log()[offset:]:
-            return
+            return True
         time.sleep(0.25)
-    logger.warning("No 'Saving finished' within %ss after RCON /save; stopping anyway", SAVE_WAIT_SECONDS)
+    logger.warning("No 'Saving finished' within %ss after RCON /save", wait_seconds)
+    return False
+
+
+def _save_before_stop() -> None:
+    save_via_rcon()
 
 
 def is_platform_supported() -> bool:

@@ -28,9 +28,11 @@ class Supervisor:
         self,
         service: Optional[FactorioService] = None,
         clock: Callable[[], float] = time.monotonic,
+        scheduled_backup: Optional[Callable[[], object]] = None,
     ) -> None:
         self.service = service or FactorioService()
         self._clock = clock
+        self._scheduled_backup = scheduled_backup
         self._restarts: Deque[float] = deque()
         self._thread: Optional[threading.Thread] = None
         self._stop = threading.Event()
@@ -81,6 +83,11 @@ class Supervisor:
                 self.supervise_once()
             except Exception:
                 logger.exception("Supervisor check failed")
+            if self._scheduled_backup is not None:
+                try:
+                    self._scheduled_backup()
+                except Exception:
+                    logger.exception("Scheduled backup failed")
 
     def start(self) -> None:
         if self._thread is not None and self._thread.is_alive():
@@ -99,6 +106,8 @@ _supervisor: Optional[Supervisor] = None
 def start_supervisor() -> Supervisor:
     global _supervisor
     if _supervisor is None:
-        _supervisor = Supervisor()
+        from backend.services.backup_service import run_scheduled_backup_if_due
+
+        _supervisor = Supervisor(scheduled_backup=run_scheduled_backup_if_due)
     _supervisor.start()
     return _supervisor

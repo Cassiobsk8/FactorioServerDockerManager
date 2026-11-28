@@ -19,6 +19,7 @@ logging.getLogger("werkzeug").setLevel(logging.WARNING)
 from backend.routes.auth_routes import register_auth_routes
 from backend.routes.server_routes import register_server_routes
 from backend.routes.save_routes import register_save_routes
+from backend.routes.backup_routes import register_backup_routes
 from backend.routes.api_routes import register_api_routes
 from backend.routes.rcon_routes import register_rcon_routes
 from backend.routes.access_control_routes import register_access_control_routes
@@ -39,6 +40,7 @@ def create_app():
     register_auth_routes(app)
     register_server_routes(app)
     register_save_routes(app)
+    register_backup_routes(app)
     register_api_routes(app)
     register_rcon_routes(app)
     register_access_control_routes(app)

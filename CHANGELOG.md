@@ -1,5 +1,17 @@
 # Changelog
 
+## 3.2.0 - Backups
+
+Status: Stable (2026-11-27)
+
+### Added
+
+- Backups (aba Saves): fazer backup agora, listar, baixar, restaurar e excluir. Cada backup é um zip em `data/backups/` com o save, os arquivos de configuração do servidor (`server-settings.json`, admin/white/banlist) e um `manifest.json`.
+- Com o servidor rodando, o backup pede `/save` via RCON e espera o `Saving finished` antes de copiar.
+- Restaurar para o servidor se ele estiver rodando, faz um backup `pre_restore` do estado atual, grava o save e exatamente os arquivos de configuração do backup (o estado ligado/desligado da whitelist volta junto), seleciona o save e reinicia o servidor.
+- Backups agendados (Server Settings → Advanced): intervalo em horas e quantidade a manter. Rodam pelo supervisor só enquanto o servidor está rodando, e a retenção nunca apaga backups manuais.
+- API: `GET/POST /api/backups`, `POST /api/backups/<id>/restore`, `DELETE /api/backups/<id>`, `GET /api/backups/<id>/download`, `GET/POST /api/backups/schedule`. Os stubs 501 `/api/backup/*` foram removidos.
+
 ## 3.1.0 - Production Hardening
 
 Status: Stable (2026-11-27)

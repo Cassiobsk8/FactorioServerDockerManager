@@ -37,6 +37,7 @@ The suite is expected to be fully green; no test may touch the real `data/` (pat
   - `settings_service.py`: app preferences in `data/settings.json` (language, RCON, ports, Factorio account token).
   - `runtime_state_service.py` / `runtime_session.py`: track settings changed while the server runs ("Restart Required" badge), stored in `data/runtime_state.json`.
   - `log_manager.py`: install, server, crash and runtime logs in `logs/`.
+  - `backup_service.py`: one zip per backup in `data/backups/` (`manifest.json`, `save/<name>.zip`, `config/*.json`). Restore stops a running server, takes a `pre_restore` backup, writes exactly the config files listed in the manifest (removing the others, so the whitelist state comes back) and restarts. Backup ids are validated against `_ID_PATTERN`. Scheduled backups run from the supervisor loop. Tests patch `BACKUPS_DIR` and the four config paths inside `backup_service`.
   - World Builder: `world_builder_service.py` runs the real Factorio binary (`--generate-map-preview`, `--create=`) in temp dirs, deep-merging user config over the official map-gen and map-settings defaults. Previews are cached by config hash. `world_builder_schema/schema.py` is the field schema, and `world_builder_config_engine.py` turns it into form definitions for the frontend. Previews are always rendered by Factorio, never by the browser.
 
 **Frontend (`frontend/`)**

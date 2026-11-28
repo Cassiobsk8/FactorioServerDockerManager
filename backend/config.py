@@ -50,6 +50,9 @@ DEFAULT_APP_SETTINGS: dict[str, str] = {
     "auto_start": "false",
     "auto_restart_on_crash": "false",
     "stop_timeout": "30",
+    "backup_schedule_enabled": "false",
+    "backup_interval_hours": "6",
+    "backup_keep": "10",
 }
 
 DEFAULT_INSTALL_ARCHIVE = os.getenv("FACTORIO_SERVER_ARCHIVE", "")

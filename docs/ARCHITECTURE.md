@@ -38,6 +38,7 @@ All world/save lifecycle operations:
 - List, search and sort saves
 - Select active save
 - Rename, download and delete saves
+- Backups: back up now, list, download, restore, delete
 
 ### Console
 
@@ -59,7 +60,7 @@ Grouped, collapsible configuration:
 
 - **World** — `server-settings.json` (functional) and `map-settings.json`
 - **Access Control** — Admins, Whitelist, Banlist
-- **Advanced** — Server supervision (auto-start, auto-restart on crash, stop timeout), Server ID
+- **Advanced** — Server supervision (auto-start, auto-restart on crash, stop timeout), Scheduled backups, Server ID
 
 #### Settings Module Card
 
@@ -79,6 +80,7 @@ Current modules using `.settings-module-card`:
 - Whitelist
 - Banlist
 - Server supervision
+- Scheduled backups
 - Server ID
 
 Future modules must add the `.settings-module-card` class to their root

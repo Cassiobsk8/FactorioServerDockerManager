@@ -330,3 +330,42 @@
     letter-spacing: 0.05em;
 }
 
+
+/* ---------------- BACKUPS ---------------- */
+
+.backups-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    flex-shrink: 0;
+}
+
+.backups-table-wrapper {
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.backups-message {
+    margin: 0;
+    font-size: var(--font-sm);
+    color: var(--subtext);
+}
+
+.backups-message.is-error {
+    color: var(--color-danger-light);
+}
+
+.backups-empty {
+    margin: 0;
+    color: var(--subtext);
+}
+
+.backup-kind-scheduled {
+    background: var(--badge-muted-bg);
+    border-color: var(--badge-muted-border);
+}
+
+.backup-kind-pre_restore {
+    background: var(--badge-offline-bg);
+    border-color: var(--badge-offline-border);
+}

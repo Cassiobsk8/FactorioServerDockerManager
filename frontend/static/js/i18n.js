@@ -88,6 +88,7 @@
             translations = Object.assign({}, fallbackTranslations, fetched);
             translatePage();
             try { loadSaves(); } catch (e) { /* ignore */ }
+            try { if (window.loadBackups) window.loadBackups(); } catch (e) { /* ignore */ }
             try { fetchAndRenderSettings(); } catch (e) { /* ignore */ }
             const sidebarSelect = document.getElementById('sidebar-language-select');
             if (sidebarSelect) sidebarSelect.value = lang;

@@ -276,26 +276,6 @@ def api_mod_remove():
     return jsonify({"error": "Mod service not yet implemented"}), 501
 
 
-@api_bp.route("/api/backups", methods=["GET"])
-def api_backups_list():
-    return jsonify({"backups": [], "message": "Backup service not yet implemented"})
-
-
-@api_bp.route("/api/backup/create", methods=["POST"])
-def api_backup_create():
-    return jsonify({"error": "Backup service not yet implemented"}), 501
-
-
-@api_bp.route("/api/backup/restore", methods=["POST"])
-def api_backup_restore():
-    return jsonify({"error": "Backup service not yet implemented"}), 501
-
-
-@api_bp.route("/api/backup/delete", methods=["POST"])
-def api_backup_delete():
-    return jsonify({"error": "Backup service not yet implemented"}), 501
-
-
 SUPPORTED_LANGS = {"en", "pt_BR", "es", "zh_CN"}
 
 

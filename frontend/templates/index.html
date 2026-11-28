@@ -345,6 +345,37 @@
                             </table>
                         </div>
                     </section>
+
+                    <section class="panel card config-card backups-card" id="backups-card">
+                        <div class="saves-toolbar">
+                            <div class="saves-toolbar-left">
+                                <div class="saves-toolbar-title">
+                                    <h2 data-i18n="backups.title">Backups</h2>
+                                    <span class="saves-count" id="backups-count"></span>
+                                </div>
+                                <p class="saves-description" data-i18n="backups.description">Copies of the active save and the server configuration. Restoring stops and restarts a running server.</p>
+                            </div>
+                            <div class="saves-toolbar-right">
+                                <button type="button" id="backups-create" data-i18n="backups.create">Back up now</button>
+                            </div>
+                        </div>
+                        <p class="backups-message" id="backups-message" role="status" hidden></p>
+                        <p class="backups-empty" id="backups-empty" data-i18n="backups.empty" hidden>No backups yet.</p>
+                        <div class="saves-table-wrapper backups-table-wrapper">
+                            <table class="saves-table backups-table" id="backups-table" hidden>
+                                <thead>
+                                    <tr>
+                                        <th data-i18n="backups.table.created">Created</th>
+                                        <th data-i18n="backups.table.save">Save</th>
+                                        <th data-i18n="backups.table.kind">Type</th>
+                                        <th data-i18n="backups.table.size">Size</th>
+                                        <th data-i18n="backups.table.actions">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="backups-list"></tbody>
+                            </table>
+                        </div>
+                    </section>
                 </div>
             </div>
             <div class="tab-panel" id="world-builder-panel">
@@ -630,6 +661,27 @@
                                     <button type="submit" data-i18n="lifecycle.save">Save</button>
                                 </form>
                             </section>
+                            <section class="panel card config-card settings-module-card" id="backup-schedule-card">
+                                <div class="panel-header">
+                                    <h2 data-i18n="backups.schedule.title">Scheduled backups</h2>
+                                    <span class="badge" id="backup-schedule-status" style="display:none;"></span>
+                                </div>
+                                <form id="backup-schedule-form" class="stacked-form">
+                                    <label class="checkbox-row">
+                                        <input type="checkbox" id="backup-schedule-enabled" />
+                                        <span data-i18n="backups.schedule.enabled">Back up the active save automatically while the server runs</span>
+                                    </label>
+                                    <label>
+                                        <span data-i18n="backups.schedule.interval">Interval (hours)</span>
+                                        <input type="number" id="backup-schedule-interval" min="1" max="168" step="1" />
+                                    </label>
+                                    <label>
+                                        <span data-i18n="backups.schedule.keep">Scheduled backups to keep (manual backups are never deleted)</span>
+                                        <input type="number" id="backup-schedule-keep" min="1" max="100" step="1" />
+                                    </label>
+                                    <button type="submit" data-i18n="backups.schedule.save">Save</button>
+                                </form>
+                            </section>
                             <section class="panel card config-card settings-module-card is-placeholder">
                                 <div class="panel-header">
                                     <h2 data-i18n="config.server_id_title">Server ID</h2>
@@ -887,6 +939,7 @@
     <script src="{{ url_for('static', filename='js/rcon.js') }}"></script>
     <script src="{{ url_for('static', filename='js/access_control.js') }}"></script>
     <script src="{{ url_for('static', filename='js/server_lifecycle.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/backups.js') }}"></script>
     <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>
 

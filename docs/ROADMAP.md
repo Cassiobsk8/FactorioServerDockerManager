@@ -5,12 +5,24 @@ Path to 4.0 ("Production Ready"):
 | Version | Focus | Status |
 | --- | --- | --- |
 | 3.1.0 | Production hardening: waitress, crash detection, graceful stop, auto-start/restart, optional login, non-root container | COMPLETED |
-| 3.2.0 | Backups: manual and scheduled, retention, restore | IN PROGRESS |
-| 3.3.0 | Mod Manager with Mod Portal integration (uses the Factorio account token, H6) | Planned |
+| 3.2.0 | Backups: manual and scheduled, retention, restore | COMPLETED |
+| 3.3.0 | Mod Manager with Mod Portal integration (uses the Factorio account token, H6) | IN PROGRESS |
 | 3.4.0 | Factorio updates from the UI, explicit "restart required" notice (H8) | Planned |
 | 4.0.0 | Release: README, docs, ZimaOS app packaging | Planned |
 
 Out of scope for 4.0: Multi-Server, standalone `map-settings.json` editor.
+
+---
+
+## Version 3.2
+
+Status: Backups COMPLETED
+
+Focus:
+
+- Manual backups of the active save plus server config files (Saves tab), download, delete
+- Restore with a `pre_restore` safety backup and automatic server restart
+- Scheduled backups with retention (Server Settings > Advanced), run by the supervisor
 
 ---
 
