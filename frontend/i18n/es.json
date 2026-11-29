@@ -559,5 +559,6 @@
   "update.stage.done": "listo.",
   "update.done": "Factorio actualizado a {version}.",
   "update.failed": "La actualización de Factorio falló: {error}",
-  "backups.kind.pre_update": "Antes de actualizar"
+  "backups.kind.pre_update": "Antes de actualizar",
+  "metrics.of_total": "de {total}"
 }

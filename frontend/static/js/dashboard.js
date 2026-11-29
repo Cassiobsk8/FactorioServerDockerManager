@@ -136,7 +136,7 @@
                 const ramTotal = server.ram_total_mb ?? 0;
                 if (ramEl) ramEl.textContent = formatMB(ramUsed);
                 const ramDetail = document.getElementById('metric-ram-detail');
-                if (ramDetail) ramDetail.textContent = `de ${formatMB(ramTotal)}`;
+                if (ramDetail) ramDetail.textContent = t('metrics.of_total').replace('{total}', formatMB(ramTotal));
                 const ramBar = document.getElementById('metric-ram-bar');
                 if (ramBar) ramBar.style.width = `${percent(ramUsed, ramTotal)}%`;
 
@@ -146,7 +146,7 @@
                 const diskTotal = server.disk_total_mb ?? 0;
                 if (diskEl) diskEl.textContent = formatMB(diskUsed);
                 const diskDetail = document.getElementById('metric-disk-detail');
-                if (diskDetail) diskDetail.textContent = `de ${formatMB(diskTotal)}`;
+                if (diskDetail) diskDetail.textContent = t('metrics.of_total').replace('{total}', formatMB(diskTotal));
                 const diskBar = document.getElementById('metric-disk-bar');
                 if (diskBar) diskBar.style.width = `${percent(diskUsed, diskTotal)}%`;
 
@@ -712,7 +712,7 @@
             if (!checkbox || !intervalInput || !slotsInput) return;
 
             try {
-                const response = await fetch('/api/server-settings');
+                const response = await fetch('/server-settings');
                 if (!response.ok) return;
                 const data = await response.json();
                 const settings = data.settings || {};

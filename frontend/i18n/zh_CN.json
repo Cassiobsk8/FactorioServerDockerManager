@@ -559,5 +559,6 @@
   "update.stage.done": "完成。",
   "update.done": "Factorio 已更新到 {version}。",
   "update.failed": "Factorio 更新失败：{error}",
-  "backups.kind.pre_update": "更新前"
+  "backups.kind.pre_update": "更新前",
+  "metrics.of_total": "共 {total}"
 }

@@ -13,3 +13,6 @@ data/
 factorio/
 backend/server.pid
 backend/tests/
+docs/
+.github/
+zimaos/

@@ -1,4 +1,4 @@
-APP_VERSION = "3.4.0"
-RELEASE_NAME = "Factorio Updates"
-BUILD_DATE = "2026-11-27"
+APP_VERSION = "4.0.0"
+RELEASE_NAME = "Production Ready"
+BUILD_DATE = "2026-11-29"
 STATUS = "Stable"

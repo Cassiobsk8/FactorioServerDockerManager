@@ -559,5 +559,6 @@
   "update.stage.done": "done.",
   "update.done": "Factorio updated to {version}.",
   "update.failed": "The Factorio update failed: {error}",
-  "backups.kind.pre_update": "Before update"
+  "backups.kind.pre_update": "Before update",
+  "metrics.of_total": "of {total}"
 }

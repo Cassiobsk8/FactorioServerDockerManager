@@ -1,9 +1,14 @@
+/* Short screens: the tab scrolls instead of squeezing the save list (the backups card sits below it). */
+.saves-layout {
+    overflow-y: auto;
+}
+
 .saves-list-card {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-md);
     flex: 1;
-    min-height: 0;
+    min-height: 280px;
 }
 
 .saves-toolbar {

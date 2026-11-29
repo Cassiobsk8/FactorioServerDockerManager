@@ -21,7 +21,7 @@ Run from the repo root (tests import `backend.*`). There is no linter or formatt
 
 Test helpers live next to the tests and are imported as plain modules (`backend/tests/` has no `__init__.py`): `rcon_fakes.py` (`pack`, `FakeSocket`, `auth_ok_socket`, `cmd_response_socket`) and `frontend_assets.py` (`read_css()`, `read_world_builder_js()`, which concatenate the split files in the order `index.html` loads them). `conftest.py` provides the opt-in `rcon_reset` fixture (`pytestmark = pytest.mark.usefixtures("rcon_reset")`).
 
-The suite is expected to be fully green; no test may touch the real `data/` (patch the paths into `tmp_path`).
+`test_frontend_routes.py` checks that every `fetch('/...')` URL in the JS exists as a Flask route. The suite is expected to be fully green; no test may touch the real `data/` (patch the paths into `tmp_path`).
 
 ## Architecture
 
@@ -52,7 +52,7 @@ The suite is expected to be fully green; no test may touch the real `data/` (pat
 
 ## Project conventions
 
-- The version lives only in `backend/version.py` (`APP_VERSION`, `RELEASE_NAME`, `BUILD_DATE`). The release steps are in `docs/VERSIONING.md` (also update `CHANGELOG.md`, `docs/ROADMAP.md` and `README.md`). README's stated version and stats are out of date.
+- The version lives only in `backend/version.py` (`APP_VERSION`, `RELEASE_NAME`, `BUILD_DATE`). The release steps are in `docs/VERSIONING.md` (also update `CHANGELOG.md`, `docs/ROADMAP.md` and `README.md`). Pushing a `v*` tag publishes the image to GHCR (`.github/workflows/docker-publish.yml`); `zimaos/docker-compose.yml` is the ZimaOS/CasaOS app and pins that image version, so bump it with each release. README screenshots live in `docs/screenshots/` (keep server logs out of them: Factorio prints the host's public IP).
 - Commit messages use Conventional Commits with Portuguese descriptions, e.g. `fix(rcon): melhorar robustez da conexão`.
 - `docs/FACTORIO_COMPLIANCE.md` records known differences from official Factorio server behavior. Check it before changing startup, RCON or settings handling. The World Builder design and schema are in `docs/WORLD_BUILDER_ARCHITECTURE.md` (long, so read only the section you need) and `docs/WORLD_BUILDER_SCHEMA.md`.
 - `data/` runtime files (`settings.json`, `runtime_state.json`, `config/`, `saves/`) are written by the app and gitignored. Don't commit them.

@@ -8,9 +8,27 @@ Path to 4.0 ("Production Ready"):
 | 3.2.0 | Backups: manual and scheduled, retention, restore | COMPLETED |
 | 3.3.0 | Mod Manager tab with Mod Portal browser (uses the Factorio account token, H6) | COMPLETED |
 | 3.4.0 | Factorio updates from the UI, explicit "restart required" notice (H8) | COMPLETED |
-| 4.0.0 | Release: README, docs, ZimaOS app packaging | Next |
+| 4.0.0 | Release: README, docs, ZimaOS app packaging | COMPLETED |
 
 Out of scope for 4.0: Multi-Server, standalone `map-settings.json` editor.
+
+## After 4.0
+
+- Multi-Server (several Factorio instances from one manager)
+- Standalone `map-settings.json` editor outside the World Builder
+- Submitting the app to the official ZimaOS/CasaOS app store
+
+---
+
+## Version 4.0
+
+Status: Production Ready COMPLETED
+
+Focus:
+
+- ZimaOS/CasaOS app (`zimaos/docker-compose.yml`) and image publishing to GHCR
+- README rewrite with real screenshots, install guides and configuration reference
+- Fixes found while preparing the release: Dashboard autosave fields, number input styling, save list height, translated RAM/disk labels
 
 ---
 

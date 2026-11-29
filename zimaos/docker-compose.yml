@@ -1,0 +1,98 @@
+# ZimaOS / CasaOS app: App Store > "+" > Install a customized app > Import > paste this file.
+# Uses the image published by .github/workflows/docker-publish.yml.
+name: factorio-server-manager
+services:
+  factorio-server-manager:
+    image: ghcr.io/cassiobsk8/factorio-server-manager:4.0.0
+    container_name: factorio-server-manager
+    restart: unless-stopped
+    # Time for the manager to save the game and stop Factorio cleanly on stop/update.
+    stop_grace_period: 60s
+    environment:
+      PUID: $PUID
+      PGID: $PGID
+      FSM_ADMIN_USER: admin
+      FSM_ADMIN_PASSWORD: ""
+      TZ: $TZ
+    ports:
+      - target: 5000
+        published: "5000"
+        protocol: tcp
+      - target: 34197
+        published: "34197"
+        protocol: udp
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/data
+        target: /app/data
+      - type: bind
+        source: /DATA/AppData/$AppID/logs
+        target: /app/logs
+      - type: bind
+        source: /DATA/AppData/$AppID/factorio
+        target: /app/factorio
+    x-casaos:
+      envs:
+        - container: PUID
+          description:
+            en_us: Owner of the app data folders
+        - container: PGID
+          description:
+            en_us: Group of the app data folders
+        - container: FSM_ADMIN_USER
+          description:
+            en_us: Web UI login user
+        - container: FSM_ADMIN_PASSWORD
+          description:
+            en_us: Web UI login password. Leave empty only on a trusted network
+        - container: TZ
+          description:
+            en_us: Time zone for logs and scheduled backups
+      ports:
+        - container: "5000"
+          description:
+            en_us: Web UI
+        - container: "34197"
+          description:
+            en_us: Factorio game port (UDP), forward it on the router to play over the internet
+      volumes:
+        - container: /app/data
+          description:
+            en_us: Saves, backups, settings and caches
+        - container: /app/logs
+          description:
+            en_us: Install, server and crash logs
+        - container: /app/factorio
+          description:
+            en_us: Factorio installation, server config and mods
+
+x-casaos:
+  architectures:
+    - amd64
+  main: factorio-server-manager
+  index: /
+  port_map: "5000"
+  category: Games
+  author: Cassiobsk8
+  developer: Cassiobsk8
+  icon: https://raw.githubusercontent.com/Cassiobsk8/FactorioServerDockerManager/main/frontend/static/icons/app-icon.png
+  screenshot_link:
+    - https://raw.githubusercontent.com/Cassiobsk8/FactorioServerDockerManager/main/docs/screenshots/dashboard.png
+    - https://raw.githubusercontent.com/Cassiobsk8/FactorioServerDockerManager/main/docs/screenshots/world-builder.png
+    - https://raw.githubusercontent.com/Cassiobsk8/FactorioServerDockerManager/main/docs/screenshots/mods.png
+  thumbnail: https://raw.githubusercontent.com/Cassiobsk8/FactorioServerDockerManager/main/docs/screenshots/dashboard.png
+  title:
+    en_us: Factorio Server Manager
+  tagline:
+    en_us: Install, run and manage a Factorio dedicated server from the browser
+  description:
+    en_us: |
+      Runs a Factorio headless server inside this container and manages it from a web UI:
+      one-click install and updates, start/stop with crash recovery, World Builder with real
+      map previews, saves and scheduled backups, Mod Portal browser with dependency install,
+      RCON console, and every server-settings.json option. Set FSM_ADMIN_PASSWORD to require a login.
+  tips:
+    before_install:
+      en_us: |
+        Set FSM_ADMIN_PASSWORD before installing if the web UI can be reached by others.
+        RCON (27015) is used inside the container only and is not published.

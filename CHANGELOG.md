@@ -1,5 +1,25 @@
 # Changelog
 
+## 4.0.0 - Production Ready
+
+Status: Stable (2026-11-29)
+
+Conclui o roteiro até a 4.0: supervisão do servidor, backups, Mod Manager e atualização do Factorio pela interface. Não há mudanças incompatíveis: volumes, configurações e saves da 3.x continuam valendo.
+
+### Added
+
+- App para ZimaOS/CasaOS: `zimaos/docker-compose.yml` no formato da loja (importar em App Store → Install a customized app), com dados em `/DATA/AppData/<app>/`, descrição das portas, volumes e variáveis.
+- Workflow `.github/workflows/docker-publish.yml`: roda os testes e publica a imagem em `ghcr.io/<owner>/factorio-server-manager` (`latest` e versão em tags `v*`, `edge` na `main`). Só `linux/amd64`, porque o Factorio headless só existe para x86_64.
+- README reescrito: recursos, instalação no ZimaOS e com Docker Compose, portas, volumes, variáveis e screenshots reais (`docs/screenshots/`).
+- Teste que confere se toda URL chamada pelo frontend existe no backend.
+
+### Fixed
+
+- Os campos de autosave do Dashboard liam uma rota que não existe (`/api/server-settings`) e mostravam sempre os padrões (5 slots). Mudar o intervalo ali gravava esse 5 por cima do valor real do `server-settings.json`.
+- Campos numéricos (porta e timeout do RCON, Server Settings, supervisão, backups agendados) não tinham o estilo dos outros campos.
+- A lista de saves era espremida pelo card de backups em telas baixas, até cortar a linha do save. Agora ela tem altura mínima e a aba rola.
+- RAM e disco no Dashboard mostravam "de 31 GB" em português em qualquer idioma.
+
 ## 3.4.0 - Factorio Updates
 
 Status: Stable (2026-11-27)

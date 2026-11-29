@@ -266,6 +266,8 @@ label {
 input[type="text"],
 input[type="password"],
 input[type="file"],
+/* zero specificity: components with their own number inputs (World Builder) keep their rules */
+:where(input[type="number"]),
 select,
 textarea {
     width: 100%;
